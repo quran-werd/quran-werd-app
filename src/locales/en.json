@@ -38,7 +38,10 @@
       "ayahCount": "Ayah count",
       "juz": "Juz",
       "page": "Page"
-    }
+    },
+    "restDayPill": "Rest day",
+    "restDayMessage": "Today isn't one of your revision days · your next werd is on {{day}}",
+    "reviseAnyway": "Revise anyway"
   },
   "revision": {
     "complete": "Complete"
@@ -57,7 +60,7 @@
     "werdOrder": "Werd {{order}}",
     "today": "Today",
     "modeDaily": "pages / day",
-    "modeWeekly": "pages / week",
+    "weeklyTotal": "{{pages}} pages / week",
     "dayLabels": [
       "Sa",
       "Su",
@@ -66,6 +69,15 @@
       "We",
       "Th",
       "Fr"
+    ],
+    "weekdays": [
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday"
     ],
     "sectionLabel": "Werd List",
     "completedSectionLabel": "Completed",

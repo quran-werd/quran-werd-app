@@ -19,6 +19,12 @@ import {
   selectRevisionPlanError,
 } from '../../features/RevisionPlan/revisionPlanSlice';
 import {formatCount} from '../../utils/count.utils';
+import {
+  calendarDaysToFinish,
+  isRevisionDay,
+  isSameDay,
+  normalizeRevisionDays,
+} from '../../utils/revisionDays.utils';
 import EmptyState from './components/EmptyState';
 import LoadingState from './components/LoadingState';
 import CapacityGoalCard from './components/CapacityGoalCard';
@@ -50,11 +56,31 @@ export default function PlanScreen() {
   }, [dispatch]);
 
   const handleGenerate = () => {
-    dispatch(generatePlan(DEFAULT_CAPACITY));
+    dispatch(generatePlan({dailyCapacity: DEFAULT_CAPACITY}));
   };
 
   const completedAwrad = useMemo(() => plan?.completedAwrad ?? [], [plan]);
   const incompleteAwrad = useMemo(() => plan?.incompleteAwrad ?? [], [plan]);
+
+  const revisionDays = useMemo(
+    () => normalizeRevisionDays(plan?.revisionDays),
+    [plan?.revisionDays],
+  );
+  // The first werd is "today's" only when today is one of the revision days.
+  const todayIsRevisionDay = isRevisionDay(revisionDays);
+
+  const summaryDays = useMemo(() => {
+    const last = completedAwrad[completedAwrad.length - 1];
+    const todayDone = last
+      ? isSameDay(new Date(last.completedAt), new Date())
+      : false;
+    return calendarDaysToFinish(
+      incompleteAwrad.length,
+      revisionDays,
+      new Date(),
+      todayDone,
+    );
+  }, [completedAwrad, incompleteAwrad.length, revisionDays]);
 
   const items = useMemo<PlanListItem[]>(() => {
     const list: PlanListItem[] = [];
@@ -73,11 +99,15 @@ export default function PlanScreen() {
         label: t('plan.sectionLabel'),
       });
       incompleteAwrad.forEach((werd, index) =>
-        list.push({kind: 'incomplete', werd, isToday: index === 0}),
+        list.push({
+          kind: 'incomplete',
+          werd,
+          isToday: index === 0 && todayIsRevisionDay,
+        }),
       );
     }
     return list;
-  }, [completedAwrad, incompleteAwrad, t]);
+  }, [completedAwrad, incompleteAwrad, todayIsRevisionDay, t]);
 
   if (initializing) {
     return (
@@ -210,7 +240,7 @@ export default function PlanScreen() {
                 align="center"
                 style={styles.summaryText}>
                 {t('plan.summaryDays', {
-                  days: formatCount(t, 'days', incompleteAwrad.length),
+                  days: formatCount(t, 'days', summaryDays),
                 })}
               </Typography>
             </View>

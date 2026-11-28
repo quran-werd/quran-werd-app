@@ -33,11 +33,13 @@ export const fetchRevisionPlan = createAsyncThunk(
   },
 );
 
+export type PlanSettings = {dailyCapacity: number; revisionDays?: number[]};
+
 export const generatePlan = createAsyncThunk(
   'revisionPlan/generate',
-  async (dailyCapacity: number, {rejectWithValue}) => {
+  async ({dailyCapacity, revisionDays}: PlanSettings, {rejectWithValue}) => {
     try {
-      return await generateRevisionPlan(dailyCapacity);
+      return await generateRevisionPlan(dailyCapacity, revisionDays);
     } catch (error) {
       const message =
         error instanceof ApiError ? error.message : 'Failed to generate plan';
@@ -48,9 +50,9 @@ export const generatePlan = createAsyncThunk(
 
 export const updateCapacity = createAsyncThunk(
   'revisionPlan/updateCapacity',
-  async (dailyCapacity: number, {rejectWithValue}) => {
+  async ({dailyCapacity, revisionDays}: PlanSettings, {rejectWithValue}) => {
     try {
-      return await updatePlanCapacity(dailyCapacity);
+      return await updatePlanCapacity(dailyCapacity, revisionDays);
     } catch (error) {
       const message =
         error instanceof ApiError ? error.message : 'Failed to update capacity';
@@ -59,4 +61,7 @@ export const updateCapacity = createAsyncThunk(
   },
 );
 
-export type {RevisionPlan, CompletedWerd} from '../../services/revisionPlan.service';
+export type {
+  RevisionPlan,
+  CompletedWerd,
+} from '../../services/revisionPlan.service';

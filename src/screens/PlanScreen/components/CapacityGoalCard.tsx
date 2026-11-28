@@ -57,14 +57,14 @@ function FilterIcon({color}: {color: string}) {
 export default function CapacityGoalCard() {
   const {t} = useTranslation();
   const {
-    mode,
-    toggleMode,
+    daysOpen,
+    toggleDays,
     activeDays,
     toggleDay,
     displayValue,
     justSaved,
     error,
-    perDayLabel,
+    weeklyLabel,
     handleCapacityChange,
     handleUpdateCapacity,
   } = usePlanCapacity();
@@ -84,10 +84,9 @@ export default function CapacityGoalCard() {
             style={[
               styles.capacityInputWrap,
               {
-                borderColor:
-                  mode === 'weekly'
-                    ? 'rgba(196,154,60,0.35)'
-                    : 'rgba(196,154,60,0.2)',
+                borderColor: daysOpen
+                  ? 'rgba(196,154,60,0.35)'
+                  : 'rgba(196,154,60,0.2)',
               },
             ]}>
             <TextInput
@@ -97,26 +96,21 @@ export default function CapacityGoalCard() {
               keyboardType="number-pad"
             />
             <Pressable
-              onPress={toggleMode}
+              onPress={toggleDays}
               style={[
                 styles.modeToggle,
-                mode === 'weekly'
-                  ? styles.modeToggleWeekly
-                  : styles.modeToggleDaily,
+                daysOpen ? styles.modeToggleWeekly : styles.modeToggleDaily,
               ]}>
               <Typography
                 family="cairo"
                 style={{
                   fontSize: 12,
-                  color:
-                    mode === 'weekly' ? colors.primary : colors.mutedForeground,
+                  color: daysOpen ? colors.primary : colors.mutedForeground,
                 }}>
-                {mode === 'daily' ? t('plan.modeDaily') : t('plan.modeWeekly')}
+                {t('plan.modeDaily')}
               </Typography>
               <FilterIcon
-                color={
-                  mode === 'weekly' ? colors.primary : colors.mutedForeground
-                }
+                color={daysOpen ? colors.primary : colors.mutedForeground}
               />
             </Pressable>
           </View>
@@ -152,7 +146,7 @@ export default function CapacityGoalCard() {
           </Pressable>
         </View>
 
-        {mode === 'weekly' ? (
+        {daysOpen ? (
           <Animated.View
             entering={FadeIn.duration(250)}
             exiting={FadeOut.duration(250)}
@@ -169,7 +163,7 @@ export default function CapacityGoalCard() {
                 family="cairo"
                 weight="bold"
                 style={styles.perDayLabel}>
-                {perDayLabel} {t('plan.modeDaily')}
+                {t('plan.weeklyTotal', {pages: weeklyLabel})}
               </Typography>
               <View style={styles.dayButtonsRow}>
                 {DAY_INDEXES.map((dayIndex, i) => {

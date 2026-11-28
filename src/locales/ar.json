@@ -38,7 +38,10 @@
       "ayahCount": "عدد الآيات",
       "juz": "الجزء",
       "page": "الصفحة"
-    }
+    },
+    "restDayPill": "يوم راحة",
+    "restDayMessage": "اليوم ليس من أيام مراجعتك · وردك القادم يوم {{day}}",
+    "reviseAnyway": "راجع الآن على أي حال"
   },
   "revision": {
     "complete": "إتمام"
@@ -57,7 +60,7 @@
     "werdOrder": "الورد {{order}}",
     "today": "اليوم",
     "modeDaily": "صفحة / يوم",
-    "modeWeekly": "صفحة / أسبوع",
+    "weeklyTotal": "{{pages}} صفحة / أسبوع",
     "dayLabels": [
       "س",
       "ح",
@@ -66,6 +69,15 @@
       "ر",
       "خ",
       "ج"
+    ],
+    "weekdays": [
+      "الأحد",
+      "الاثنين",
+      "الثلاثاء",
+      "الأربعاء",
+      "الخميس",
+      "الجمعة",
+      "السبت"
     ],
     "sectionLabel": "قائمة الأوراد",
     "completedSectionLabel": "مكتمل",

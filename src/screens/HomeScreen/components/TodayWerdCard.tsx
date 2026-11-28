@@ -72,6 +72,8 @@ export default function TodayWerdCard({loading}: TodayWerdCardProps) {
     isCompleted,
     isFinished,
     isPlanComplete,
+    isRestDay,
+    nextRevisionDayName,
     ayahCount,
     juzOrdinal,
     pageNumber,
@@ -173,7 +175,13 @@ export default function TodayWerdCard({loading}: TodayWerdCardProps) {
 
             <Animated.View
               key={
-                isFinished ? 'finished' : isCompleted ? 'completed' : 'pending'
+                isFinished
+                  ? 'finished'
+                  : isCompleted
+                  ? 'completed'
+                  : isRestDay
+                  ? 'rest'
+                  : 'pending'
               }
               entering={pillEnter}
               exiting={pillExit}
@@ -201,6 +209,8 @@ export default function TodayWerdCard({loading}: TodayWerdCardProps) {
                   ? t('home.statusFinished')
                   : isCompleted
                   ? t('home.statusCompleted')
+                  : isRestDay
+                  ? t('home.restDayPill')
                   : t('home.statusPending')}
               </Typography>
             </Animated.View>
@@ -274,21 +284,36 @@ export default function TodayWerdCard({loading}: TodayWerdCardProps) {
                 key="pending"
                 entering={ctaEnter}
                 exiting={ctaExit}>
+                {isRestDay ? (
+                  <Typography
+                    variant="caption"
+                    family="cairo"
+                    color="muted"
+                    align="center"
+                    style={styles.restDayMessage}>
+                    {t('home.restDayMessage', {day: nextRevisionDayName})}
+                  </Typography>
+                ) : null}
                 <Button
-                  title={t('home.startRevision')}
+                  title={
+                    isRestDay ? t('home.reviseAnyway') : t('home.startRevision')
+                  }
                   onPress={() =>
                     navigation.navigate('Revision', {werdId: werd._id})
                   }
+                  variant={isRestDay ? 'secondary' : undefined}
                   fullWidth
                 />
-                <Typography
-                  variant="caption"
-                  family="cairo"
-                  color="muted"
-                  align="center"
-                  style={styles.ctaHint}>
-                  {t('home.hint')}
-                </Typography>
+                {isRestDay ? null : (
+                  <Typography
+                    variant="caption"
+                    family="cairo"
+                    color="muted"
+                    align="center"
+                    style={styles.ctaHint}>
+                    {t('home.hint')}
+                  </Typography>
+                )}
               </Animated.View>
             ) : (
               <Animated.View
@@ -483,6 +508,9 @@ const styles = StyleSheet.create({
   },
   ctaHint: {
     marginTop: spacing[12],
+  },
+  restDayMessage: {
+    marginBottom: spacing[12],
   },
   completionWrap: {
     flexDirection: 'row',

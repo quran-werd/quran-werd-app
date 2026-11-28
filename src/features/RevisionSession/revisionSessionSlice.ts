@@ -6,17 +6,25 @@ import type {
   PlanStatus,
 } from '../../services/revisionPlan.service';
 import {fetchCurrentWerd, completeWerd} from './revisionSessionAction';
+import {
+  fetchRevisionPlan,
+  generatePlan,
+  updateCapacity,
+} from '../RevisionPlan/revisionPlanAction';
+import {normalizeRevisionDays} from '../../utils/revisionDays.utils';
 
 const initialState: {
   current: {werd: Werd | CompletedWerd; isCompleted: boolean} | null;
   next: Werd | null;
   planStatus: PlanStatus;
+  revisionDays: number[];
   isLoading: boolean;
   error: string | null;
 } = {
   current: null,
   next: null,
   planStatus: 'no-plan',
+  revisionDays: normalizeRevisionDays(null),
   isLoading: false,
   error: null,
 };
@@ -36,6 +44,7 @@ export const revisionSessionSlice = createSlice({
         state.current = action.payload.current;
         state.next = action.payload.next;
         state.planStatus = action.payload.planStatus;
+        state.revisionDays = normalizeRevisionDays(action.payload.revisionDays);
       })
       .addCase(fetchCurrentWerd.rejected, (state, action) => {
         state.isLoading = false;
@@ -48,6 +57,20 @@ export const revisionSessionSlice = createSlice({
       .addCase(completeWerd.fulfilled, (state, action) => {
         state.isLoading = false;
         state.current = {werd: action.payload.werd, isCompleted: true};
+      })
+      // Saving the plan elsewhere (Plan tab) must reach Home right away.
+      .addCase(fetchRevisionPlan.fulfilled, (state, action) => {
+        if (action.payload) {
+          state.revisionDays = normalizeRevisionDays(
+            action.payload.revisionDays,
+          );
+        }
+      })
+      .addCase(generatePlan.fulfilled, (state, action) => {
+        state.revisionDays = normalizeRevisionDays(action.payload.revisionDays);
+      })
+      .addCase(updateCapacity.fulfilled, (state, action) => {
+        state.revisionDays = normalizeRevisionDays(action.payload.revisionDays);
       })
       .addCase(completeWerd.rejected, (state, action) => {
         state.isLoading = false;
@@ -64,6 +87,8 @@ export const selectRevisionSessionPlanStatus = (state: RootState) =>
   state.revisionSession.planStatus;
 export const selectRevisionSessionLoading = (state: RootState) =>
   state.revisionSession.isLoading;
+export const selectRevisionSessionRevisionDays = (state: RootState) =>
+  state.revisionSession.revisionDays;
 export const selectRevisionSessionError = (state: RootState) =>
   state.revisionSession.error;
 
