@@ -10,17 +10,25 @@ import {
 const initialState: {
   ranges: MemorizationRanges;
   isLoading: boolean;
+  isDeleting: boolean;
   error: string | null;
+  deleteError: string | null;
 } = {
   ranges: {},
   isLoading: false,
+  isDeleting: false,
   error: null,
+  deleteError: null,
 };
 
 export const memorizationSlice = createSlice({
   name: 'memorization',
   initialState,
-  reducers: {},
+  reducers: {
+    clearDeleteError: state => {
+      state.deleteError = null;
+    },
+  },
   extraReducers: builder => {
     const handleRangesFulfilled = (
       state: typeof initialState,
@@ -55,22 +63,30 @@ export const memorizationSlice = createSlice({
         state.error = action.payload as string;
       })
       .addCase(removeMemorizationRange.pending, state => {
-        state.isLoading = true;
-        state.error = null;
+        state.isDeleting = true;
+        state.deleteError = null;
       })
       .addCase(removeMemorizationRange.fulfilled, (state, action) => {
-        handleRangesFulfilled(state, action.payload);
+        state.isDeleting = false;
+        state.deleteError = null;
+        state.ranges = action.payload;
       })
       .addCase(removeMemorizationRange.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.payload as string;
+        state.isDeleting = false;
+        state.deleteError = action.payload as string;
       });
   },
 });
+
+export const {clearDeleteError} = memorizationSlice.actions;
 
 export const selectMemorizationRanges = (state: RootState) =>
   state.memorization.ranges;
 export const selectMemorizationLoading = (state: RootState) =>
   state.memorization.isLoading;
+export const selectMemorizationDeleting = (state: RootState) =>
+  state.memorization.isDeleting;
+export const selectMemorizationDeleteError = (state: RootState) =>
+  state.memorization.deleteError;
 
 export default memorizationSlice.reducer;

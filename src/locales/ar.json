@@ -98,7 +98,10 @@
       "title": "حذف النطاق",
       "messagePrefix": "سيُحذف نطاق الآيات",
       "messageSuffix": "من سورة {{surah}} بشكل نهائي",
-      "cancel": "تراجع"
+      "cancel": "تراجع",
+      "deleting": "جاري الحذف...",
+      "error": "تعذّر حذف النطاق. حاول مرة أخرى.",
+      "networkError": "تعذّر حذف النطاق. تحقق من اتصالك بالإنترنت وحاول مرة أخرى."
     },
     "surah": {
       "verseCount": "آية {{memorized}} / {{total}}",

@@ -3,9 +3,12 @@ import {API_BASE_URL} from './config';
 import {ApiError, ApiResponse} from '../types/api.types';
 import i18n from '../i18n';
 
+// Render free-tier cold starts can exceed 60s (measured ~77s TTFB on 2026-11-28).
+export const WERD_API_TIMEOUT_MS = 90_000;
+
 const werdApiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: WERD_API_TIMEOUT_MS,
   headers: {'Content-Type': 'application/json'},
 });
 
@@ -15,7 +18,9 @@ export const setAuthToken = (token: string | null) => {
   authToken = token;
 };
 
-export const getAuthToken = (): string | null => authToken;
+export const getAuthToken = (): string | null => {
+  return authToken;
+};
 
 export const clearAuthToken = () => {
   authToken = null;
@@ -38,22 +43,51 @@ werdApiClient.interceptors.response.use(
   },
 );
 
-export function getApiErrorMessage(error: unknown): string {
-  if (axios.isAxiosError(error)) {
-    const isTimeout =
-      error.code === 'ECONNABORTED' ||
-      error.message?.toLowerCase().includes('timeout');
-    const isNetworkError = error.message === 'Network Error';
+export function isTimeoutOrNetworkError(error: unknown): boolean {
+  if (!axios.isAxiosError(error)) {
+    return false;
+  }
+  const isTimeout =
+    error.code === 'ECONNABORTED' ||
+    error.message?.toLowerCase().includes('timeout');
+  const isNetworkError = error.message === 'Network Error';
+  return isTimeout || isNetworkError;
+}
 
-    if (isTimeout || isNetworkError) {
-      if (__DEV__) {
-        // eslint-disable-next-line no-console
-        console.warn(
-          `[werdApi] ${isTimeout ? 'Timeout' : 'Network error'} connecting to ${API_BASE_URL}`,
-        );
-      }
-      return i18n.t('auth.networkError');
+function getAxiosResponseErrorMessage(error: unknown): string | null {
+  if (!axios.isAxiosError(error)) {
+    return null;
+  }
+  const data = error.response?.data;
+  if (
+    data &&
+    typeof data === 'object' &&
+    'error' in data &&
+    typeof (data as {error: unknown}).error === 'string' &&
+    (data as {error: string}).error
+  ) {
+    return (data as {error: string}).error;
+  }
+  return null;
+}
+
+export function getApiErrorMessage(error: unknown): string {
+  if (isTimeoutOrNetworkError(error)) {
+    if (__DEV__) {
+      console.warn(
+        `[werdApi] ${
+          axios.isAxiosError(error) && error.code === 'ECONNABORTED'
+            ? 'Timeout'
+            : 'Network error'
+        } connecting to ${API_BASE_URL}`,
+      );
     }
+    return i18n.t('auth.networkError');
+  }
+
+  const responseMessage = getAxiosResponseErrorMessage(error);
+  if (responseMessage) {
+    return responseMessage;
   }
 
   if (error instanceof ApiError) {
