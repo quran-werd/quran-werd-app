@@ -6,6 +6,15 @@ import {
   MemorizationData,
 } from '../../services/memorizations.service';
 import {ApiError} from '../../types/api.types';
+import {isTimeoutOrNetworkError} from '../../services/werdApi';
+import i18n from '../../i18n';
+
+export const getDeleteRangeErrorMessage = (error: unknown): string => {
+  if (isTimeoutOrNetworkError(error)) {
+    return i18n.t('memorization.delete.networkError');
+  }
+  return i18n.t('memorization.delete.error');
+};
 
 export const fetchMemorizations = createAsyncThunk(
   'memorization/fetchMemorizations',
@@ -48,9 +57,7 @@ export const removeMemorizationRange = createAsyncThunk(
       const data = await deleteRange(surah, from, to);
       return data.ranges;
     } catch (error) {
-      const message =
-        error instanceof ApiError ? error.message : 'Failed to delete range';
-      return rejectWithValue(message);
+      return rejectWithValue(getDeleteRangeErrorMessage(error));
     }
   },
 );

@@ -110,7 +110,10 @@
       "title": "Delete Range",
       "messagePrefix": "The verse range",
       "messageSuffix": "from Surah {{surah}} will be permanently deleted",
-      "cancel": "Undo"
+      "cancel": "Undo",
+      "deleting": "Deleting...",
+      "error": "Couldn’t delete the range. Please try again.",
+      "networkError": "Couldn’t delete the range. Check your internet connection and try again."
     },
     "surah": {
       "verseCount": "{{memorized}} / {{total}} verses",

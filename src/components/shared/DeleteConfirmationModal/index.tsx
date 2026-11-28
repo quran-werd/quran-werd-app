@@ -1,5 +1,5 @@
 import React from 'react';
-import {Modal, View, Pressable, StyleSheet} from 'react-native';
+import {ActivityIndicator, Modal, View, Pressable, StyleSheet} from 'react-native';
 import {BlurView} from 'expo-blur';
 import Svg, {Path} from 'react-native-svg';
 import {colors} from '../../../styles/colors';
@@ -15,6 +15,9 @@ interface DeleteConfirmationModalProps {
   onConfirm: () => void;
   cancelLabel: string;
   confirmLabel: string;
+  loading?: boolean;
+  loadingLabel?: string;
+  error?: string | null;
 }
 
 // Centered delete confirmation modal — see docs/design.md §2.12.
@@ -26,14 +29,26 @@ export default function DeleteConfirmationModal({
   onConfirm,
   cancelLabel,
   confirmLabel,
+  loading = false,
+  loadingLabel,
+  error,
 }: DeleteConfirmationModalProps) {
+  const handleRequestClose = () => {
+    if (!loading) {
+      onCancel();
+    }
+  };
+
   return (
     <Modal
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={onCancel}>
-      <Pressable style={styles.backdrop} onPress={onCancel}>
+      onRequestClose={handleRequestClose}>
+      <Pressable
+        style={styles.backdrop}
+        onPress={handleRequestClose}
+        disabled={loading}>
         <BlurView intensity={12} tint="dark" style={StyleSheet.absoluteFill} />
       </Pressable>
       <View style={styles.centerWrap} pointerEvents="box-none">
@@ -66,20 +81,52 @@ export default function DeleteConfirmationModal({
           <Typography color="muted" align="center" variant="caption">
             {message}
           </Typography>
+          {loading && loadingLabel ? (
+            <Typography
+              color="muted"
+              align="center"
+              variant="caption"
+              style={styles.status}>
+              {loadingLabel}
+            </Typography>
+          ) : null}
+          {error ? (
+            <Typography
+              color="destructive"
+              align="center"
+              variant="caption"
+              style={styles.status}>
+              {error}
+            </Typography>
+          ) : null}
           <View style={styles.actions}>
             <Pressable
-              style={[styles.button, styles.cancelButton]}
-              onPress={onCancel}>
+              style={[
+                styles.button,
+                styles.cancelButton,
+                loading && styles.buttonDisabled,
+              ]}
+              onPress={handleRequestClose}
+              disabled={loading}>
               <Typography color="muted" weight="semibold" variant="label">
                 {cancelLabel}
               </Typography>
             </Pressable>
             <Pressable
-              style={[styles.button, styles.confirmButton]}
-              onPress={onConfirm}>
-              <Typography color="destructive" weight="semibold" variant="label">
-                {confirmLabel}
-              </Typography>
+              style={[
+                styles.button,
+                styles.confirmButton,
+                loading && styles.buttonDisabled,
+              ]}
+              onPress={onConfirm}
+              disabled={loading}>
+              {loading ? (
+                <ActivityIndicator size="small" color={colors.destructive} />
+              ) : (
+                <Typography color="destructive" weight="semibold" variant="label">
+                  {confirmLabel}
+                </Typography>
+              )}
             </Pressable>
           </View>
         </View>
@@ -125,6 +172,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 13 * 1.7,
   },
+  status: {
+    marginTop: 12,
+  },
   actions: {
     flexDirection: 'row',
     gap: 12,
@@ -135,6 +185,9 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: radius.md,
     alignItems: 'center',
+  },
+  buttonDisabled: {
+    opacity: 0.6,
   },
   cancelButton: {
     backgroundColor: colors.mutedTintSubtle,

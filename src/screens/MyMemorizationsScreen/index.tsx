@@ -7,7 +7,12 @@ import Svg, {Path} from 'react-native-svg';
 import {LinearGradient} from 'expo-linear-gradient';
 import ScreenGlow from '../../components/shared/icons/ScreenGlow';
 import {useAppSelector, useAppDispatch} from '../../store/hooks';
-import {selectMemorizationRanges} from '../../features/Memorization/memorizationSlice';
+import {
+  clearDeleteError,
+  selectMemorizationDeleteError,
+  selectMemorizationDeleting,
+  selectMemorizationRanges,
+} from '../../features/Memorization/memorizationSlice';
 import {colors} from '../../styles/colors';
 import {radius} from '../../styles/radius';
 import {spacing} from '../../styles/spacing';
@@ -58,6 +63,8 @@ function BookIcon() {
 
 export default function MyMemorizationsScreen() {
   const ranges = useAppSelector(selectMemorizationRanges);
+  const isDeleting = useAppSelector(selectMemorizationDeleting);
+  const deleteError = useAppSelector(selectMemorizationDeleteError);
   const dispatch = useAppDispatch();
   const {t} = useTranslation();
   const navigation = useNavigation<any>();
@@ -68,8 +75,14 @@ export default function MyMemorizationsScreen() {
     dispatch(fetchMemorizations()).finally(() => setInitializing(false));
   }, [dispatch]);
 
-  const handleDeleteRange = (surah: number, range: MemorizationVerseRange) => {
-    dispatch(removeMemorizationRange({surah, from: range.from, to: range.to}));
+  const handleDeleteRange = async (
+    surah: number,
+    range: MemorizationVerseRange,
+  ) => {
+    const result = await dispatch(
+      removeMemorizationRange({surah, from: range.from, to: range.to}),
+    );
+    return removeMemorizationRange.fulfilled.match(result);
   };
 
   const surahCount = Object.keys(ranges).length;
@@ -127,7 +140,13 @@ export default function MyMemorizationsScreen() {
           style={styles.scrollView}
           contentContainerStyle={styles.scrollViewContent}
           showsVerticalScrollIndicator={false}>
-          <SurahDetailsList surahs={ranges} onDeleteRange={handleDeleteRange} />
+          <SurahDetailsList
+            surahs={ranges}
+            onDeleteRange={handleDeleteRange}
+            isDeleting={isDeleting}
+            deleteError={deleteError}
+            onClearDeleteError={() => dispatch(clearDeleteError())}
+          />
         </ScrollView>
       ) : (
         <View style={styles.empty}>
