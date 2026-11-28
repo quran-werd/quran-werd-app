@@ -1,9 +1,11 @@
-import React, {useMemo} from 'react';
-import {View, Text, StyleSheet} from 'react-native';
+import React, {useCallback, useMemo, useState} from 'react';
+import {View, Text, StyleSheet, LayoutChangeEvent} from 'react-native';
 import {Verse} from '../../../types/quran-pager.types';
 import {getLineDataFromVerses} from '../utils/groupLinesByVerses';
 import {colors} from '../../../styles/colors';
 import Line from './Line';
+import {computePageFit} from '../utils/pageFit';
+import {isSurahStartLine, shouldShowBismillah} from '../utils/lineHelpers';
 import {toArabicNumerals} from '../../../content';
 import {useAppSelector} from '../../../store/hooks';
 import {selectSelectedVerseKeys} from '../../../features/Memorization/memorizationSelectionSlice';
@@ -14,6 +16,7 @@ interface PageProps {
   verses: Verse[];
   pageNumber: number;
   fontFamily: string;
+  /** Fallback; the page sizes its own font to fill the measured area. */
   fontSize?: number;
   showPageFooter?: boolean;
   highlightedLineKeys?: Set<string>;
@@ -51,6 +54,53 @@ const Page: React.FC<PageProps> = ({
     [verses],
   );
 
+  // Measured size of the area the lines fill. The area is flex-sized, so it
+  // doesn't depend on the lines and a measurement never triggers another.
+  const [area, setArea] = useState<{width: number; height: number} | null>(
+    null,
+  );
+  const handleAreaLayout = useCallback((event: LayoutChangeEvent) => {
+    const {width, height} = event.nativeEvent.layout;
+    setArea(current =>
+      current &&
+      Math.abs(current.width - width) < 0.5 &&
+      Math.abs(current.height - height) < 0.5
+        ? current
+        : {width, height},
+    );
+  }, []);
+
+  const fit = useMemo(() => {
+    if (!area) {
+      return null;
+    }
+    let headerCount = 0;
+    let basmalaCount = 0;
+    lines.forEach(line => {
+      const first = line.words[0];
+      if (isSurahStartLine(first.verseNumber, first.position)) {
+        headerCount += 1;
+        if (
+          shouldShowBismillah(
+            first.verseNumber,
+            first.position,
+            first.chapterId,
+          )
+        ) {
+          basmalaCount += 1;
+        }
+      }
+    });
+    return computePageFit({
+      pageNumber,
+      width: area.width,
+      height: area.height,
+      textLineCount: lines.length,
+      headerCount,
+      basmalaCount,
+    });
+  }, [area, lines, pageNumber]);
+
   const isSmallerPage = useMemo(
     () => SMALLER_PAGES.includes(pageNumber),
     [pageNumber],
@@ -70,23 +120,33 @@ const Page: React.FC<PageProps> = ({
 
   return (
     <View style={styles.container}>
-      <View style={styles.versesContainer}>
+      <View style={styles.versesContainer} onLayout={handleAreaLayout}>
         <View
-          style={[styles.linesContainer, {flexGrow: isSmallerPage ? 0 : 0.3}]}>
-          {lines.map(line => (
-            <Line
-              key={line.lineKey}
-              lineKey={line.lineKey}
-              words={line.words}
-              pageNumber={line.pageNumber}
-              lineNumber={line.lineNumber}
-              fontFamily={fontFamily}
-              fontSize={fontSize}
-              highlightedLineKeys={highlightedLineKeys}
-              selectionMode={selectionMode}
-              selectedVerseKeys={selectedVerseKeys}
-            />
-          ))}
+          style={[
+            styles.linesContainer,
+            isSmallerPage
+              ? styles.linesContainerCompact
+              : styles.linesContainerFill,
+          ]}>
+          {/* Lines wait for the measurement so they render once, already at
+              their final size (no resize flicker). */}
+          {area
+            ? lines.map(line => (
+                <Line
+                  key={line.lineKey}
+                  lineKey={line.lineKey}
+                  words={line.words}
+                  pageNumber={line.pageNumber}
+                  lineNumber={line.lineNumber}
+                  fontFamily={fontFamily}
+                  fontSize={fit?.fontSize ?? fontSize}
+                  lineHeight={fit?.lineHeight}
+                  highlightedLineKeys={highlightedLineKeys}
+                  selectionMode={selectionMode}
+                  selectedVerseKeys={selectedVerseKeys}
+                />
+              ))
+            : null}
         </View>
       </View>
 
@@ -113,6 +173,14 @@ const styles = StyleSheet.create({
   },
   linesContainer: {
     justifyContent: 'space-evenly',
+  },
+  // Full pages spread their lines over the whole height; the two short
+  // opening pages keep their lines together at the top.
+  linesContainerFill: {
+    flex: 1,
+  },
+  linesContainerCompact: {
+    flexGrow: 0,
   },
   footer: {
     alignItems: 'center',
