@@ -31,7 +31,11 @@ export default function VerseRangeRow({
         {label}
       </Typography>
       {text ? (
-        <Typography family="amiriQuran" numberOfLines={1} style={styles.text}>
+        <Typography
+          family="amiriQuran"
+          numberOfLines={1}
+          ellipsizeMode="tail"
+          style={styles.text}>
           {text}
         </Typography>
       ) : null}
@@ -44,6 +48,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    overflow: 'visible',
   },
   badge: {
     width: 20,
@@ -62,10 +67,17 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: colors.mutedForeground,
   },
+  // Amiri Quran (unitsPerEm 1000): typo ascent/descent 1815/-634 = 2.449×,
+  // sample ink up to 36.88px at size 15 (2:37 ascent 26.5, 2:75 descent 10.38).
+  // lineHeight 24 (1.6×) clipped tashkeel; 40 (2.67×) clears the ink in every
+  // baseline placement. includeFontPadding must be off so Android doesn't
+  // shrink the box back toward the typo metrics and clip marks.
   text: {
     flex: 1,
     fontSize: 15,
-    lineHeight: 24,
+    lineHeight: 40,
     color: colors.dimmedForeground,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });
