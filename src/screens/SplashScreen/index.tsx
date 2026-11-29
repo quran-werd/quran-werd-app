@@ -1,5 +1,5 @@
 import React, {useEffect} from 'react';
-import {LayoutChangeEvent, StyleSheet, View} from 'react-native';
+import {I18nManager, LayoutChangeEvent, StyleSheet, View} from 'react-native';
 import Animated, {
   Easing,
   SharedValue,
@@ -37,6 +37,25 @@ const UNDERLINE_GAP = 14;
 const UNDERLINE_SHIFT = WORDMARK_BLEED + UNDERLINE_GAP - 10;
 const GOLD_CLEAR = 'rgba(196,154,60,0)';
 
+// Tagline: two Cairo pieces with a small drawn gold diamond between them
+// (echoing the emblem's geometry) instead of a "•" glyph, which sits on the
+// font's own bullet height rather than the middle of the Arabic letters.
+const TAGLINE_SIZE = 14;
+const TAGLINE_LINE_HEIGHT = 27;
+// Cairo (per em): ascent 1.303, descent 0.571. Android rounds them up to whole
+// pixels and RN's line-height span splits any leftover leading evenly, so this
+// is where the baseline lands inside the 27px line box (19px at 14px).
+const TAGLINE_ASCENT = Math.ceil(1.303 * TAGLINE_SIZE);
+const TAGLINE_DESCENT = Math.ceil(0.571 * TAGLINE_SIZE);
+const TAGLINE_BASELINE =
+  TAGLINE_ASCENT +
+  Math.ceil((TAGLINE_LINE_HEIGHT - TAGLINE_ASCENT - TAGLINE_DESCENT) / 2);
+// Cairo's Arabic letter bodies (and its Latin x-height) are 0.5em tall, so
+// their visual middle is 0.25em above the baseline.
+const TAGLINE_VISUAL_MIDDLE = TAGLINE_BASELINE - 0.25 * TAGLINE_SIZE;
+const DIAMOND_SIZE = 5;
+const DIAMOND_GAP = 10;
+
 const EASE_OUT_QUINT = Easing.bezier(0.22, 1, 0.36, 1);
 const EASE_OUT_EXPO = Easing.bezier(0.16, 1, 0.3, 1);
 const EASE_OUT = Easing.bezier(0, 0, 0.58, 1);
@@ -69,7 +88,12 @@ export default function SplashScreen({
   exitProgress,
   moveLogoToLogin,
 }: SplashScreenProps) {
-  const {t} = useTranslation();
+  const {t, i18n} = useTranslation();
+  // A row follows the layout direction (forced RTL in this app), so flip it
+  // when the text direction differs, e.g. English text in an RTL layout.
+  const textIsRTL = i18n.dir(i18n.language) === 'rtl';
+  const taglineDirection =
+    textIsRTL === I18nManager.isRTL ? 'row' : 'row-reverse';
   const logoIn = useEntrance(0, 700, EASE_OUT_QUINT);
   const wordmarkIn = useEntrance(250, 650, EASE_OUT_QUINT);
   const underlineIn = useEntrance(400, 500, EASE_OUT_EXPO);
@@ -149,9 +173,20 @@ export default function SplashScreen({
             />
           </Animated.View>
 
-          <Animated.View style={taglineStyle}>
-            <Typography variant="label" align="center" style={styles.tagline}>
-              {t('splash.tagline')}
+          <Animated.View
+            style={[
+              styles.taglineRow,
+              {flexDirection: taglineDirection},
+              taglineStyle,
+            ]}
+            accessible
+            accessibilityLabel={t('splash.tagline')}>
+            <Typography variant="label" style={styles.tagline}>
+              {t('splash.taglineStart')}
+            </Typography>
+            <View style={styles.taglineDiamond} />
+            <Typography variant="label" style={styles.tagline}>
+              {t('splash.taglineEnd')}
             </Typography>
           </Animated.View>
         </Animated.View>
@@ -195,10 +230,26 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     overflow: 'hidden',
   },
+  taglineRow: {
+    alignItems: 'flex-start',
+    height: TAGLINE_LINE_HEIGHT,
+  },
   tagline: {
-    lineHeight: undefined,
-    letterSpacing: 0.08 * 14,
+    fontSize: TAGLINE_SIZE,
+    lineHeight: TAGLINE_LINE_HEIGHT,
+    includeFontPadding: false,
+    letterSpacing: 0.08 * TAGLINE_SIZE,
     color: 'rgba(196,154,60,0.6)',
+  },
+  // Centre (not top) sits on the letters' visual middle; rotating a square
+  // about its centre keeps that point fixed. Equal margins give equal gaps.
+  taglineDiamond: {
+    width: DIAMOND_SIZE,
+    height: DIAMOND_SIZE,
+    marginTop: TAGLINE_VISUAL_MIDDLE - DIAMOND_SIZE / 2,
+    marginHorizontal: DIAMOND_GAP,
+    backgroundColor: 'rgba(196,154,60,0.85)',
+    transform: [{rotate: '45deg'}],
   },
   bottomGroup: {
     position: 'absolute',

@@ -15,7 +15,9 @@
     "networkError": "Couldn't reach the server. Check your internet connection and try again."
   },
   "splash": {
-    "tagline": "Daily review • Lasting memorization"
+    "tagline": "Daily review, lasting memorization",
+    "taglineStart": "Daily review",
+    "taglineEnd": "Lasting memorization"
   },
   "home": {
     "title": "Current Werd",
