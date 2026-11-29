@@ -64,7 +64,8 @@ const styles = StyleSheet.create({
   },
   text: {
     flex: 1,
-    fontSize: 12,
+    fontSize: 15,
+    lineHeight: 24,
     color: colors.dimmedForeground,
   },
 });

@@ -21,7 +21,7 @@ import {
 } from '../../../features/Memorization/memorizationSelectionSlice';
 import {
   parseVerseKey,
-  getVerseTextFromWords,
+  getVersePreviewTextFromWords,
   calculateRangeStats,
 } from '../utils/verseSelection.utils';
 import {getSurahNameArabic} from '../../../content';
@@ -79,9 +79,9 @@ export const MemorizationSelectionSheet: React.FC<
       const endVerse = verses.find(v => v.verseKey === range.endVerseKey);
 
       const startText = startVerse
-        ? getVerseTextFromWords(startVerse.words)
+        ? getVersePreviewTextFromWords(startVerse.words)
         : '';
-      const endText = endVerse ? getVerseTextFromWords(endVerse.words) : '';
+      const endText = endVerse ? getVersePreviewTextFromWords(endVerse.words) : '';
 
       const stats = calculateRangeStats(range, verses);
       const surahName = getSurahNameArabic(range.surahId);

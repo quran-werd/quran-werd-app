@@ -6,7 +6,7 @@
 
 import axios, {AxiosInstance, AxiosError} from 'axios';
 import {QURAN_CDN_API_CONFIG, QURAN_CDN_DEFAULT_VERSES_PARAMS} from '../config';
-import {getVerseTextFromWords} from '../../components/QuranPager/utils/verseSelection.utils';
+import {getVersePreviewTextFromWords} from '../../components/QuranPager/utils/verseSelection.utils';
 import {transformApiWord} from '../transformers';
 import {ApiChaptersResponse} from '../../types/api-response.types';
 
@@ -167,7 +167,7 @@ export const fetchAyahByKey = async (
   const words = response.data.verse.words.map((apiWord: any) =>
     transformApiWord(apiWord, ayahKey),
   );
-  const verseText = getVerseTextFromWords(words);
+  const verseText = getVersePreviewTextFromWords(words);
   return verseText;
 };
 
