@@ -196,6 +196,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     borderWidth: 1,
     overflow: 'hidden',
+    // Solid base under the gradient: on Android the elevation shadow shows
+    // through a background-less view as a black box until the gradient paints.
+    backgroundColor: colors.card,
     marginBottom: 12,
   },
   hairline: {

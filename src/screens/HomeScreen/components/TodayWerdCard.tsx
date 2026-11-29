@@ -412,6 +412,9 @@ const styles = StyleSheet.create({
   wardCard: {
     borderRadius: radius.xl,
     overflow: 'hidden',
+    // Solid base under the gradient: on Android the elevation shadow shows
+    // through a background-less view as a black box until the gradient paints.
+    backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: 'rgba(196,154,60,0.22)',
   },

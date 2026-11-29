@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {View, StyleSheet, Pressable} from 'react-native';
+import {View, StyleSheet, Pressable, Platform} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {LinearGradient} from 'expo-linear-gradient';
 import Animated, {
@@ -55,6 +55,7 @@ export default function WerdCard({
             backgroundColor: isToday ? 'rgba(30,26,20,1)' : colors.card,
           },
           isToday && shadows.todayWerdCard,
+          isToday && styles.noAndroidElevation,
         ]}>
         {isToday ? (
           <LinearGradient
@@ -150,6 +151,9 @@ export default function WerdCard({
 }
 
 const styles = StyleSheet.create({
+  // The card fades in (FadeInDown); Android renders the elevation shadow as a
+  // dark box during the opacity animation, so drop it there and keep iOS's.
+  noAndroidElevation: Platform.select({android: {elevation: 0}, default: {}}),
   werdCard: {
     borderRadius: radius.lg,
     borderWidth: 1,
