@@ -1,15 +1,138 @@
-import React from 'react';
-import {View, StyleSheet} from 'react-native';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  NativeSyntheticEvent,
+  TextLayoutEventData,
+} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {colors} from '../../styles/colors';
 import {radius} from '../../styles/radius';
+import {fontFamilies} from '../../styles/typography';
 import {toArabicNumerals} from '../../content';
+import {
+  VERSE_PREVIEW_FONT_SIZE,
+  VERSE_PREVIEW_LINE_HEIGHT,
+  VERSE_PREVIEW_OPTICAL_NUDGE_Y,
+  withRtlEllipsis,
+} from '../../utils/versePreview.utils';
 import Typography from './Typography';
 
 interface VerseRangeRowProps {
   verseNumber: number;
   tone: 'from' | 'to' | 'single';
   text: string | null;
+}
+
+interface SearchState {
+  lo: number;
+  hi: number;
+  mid: number;
+  source: string;
+  width: number;
+}
+
+function useFittedVerseText(text: string, width: number) {
+  const [probe, setProbe] = useState(text);
+  const [display, setDisplay] = useState(text);
+  const searchRef = useRef<SearchState | null>(null);
+  const doneKeyRef = useRef('');
+  const lastEventRef = useRef('');
+
+  useEffect(() => {
+    searchRef.current = null;
+    doneKeyRef.current = '';
+    lastEventRef.current = '';
+    setProbe(text);
+    setDisplay(text);
+  }, [text, width]);
+
+  const onTextLayout = useCallback(
+    (event: NativeSyntheticEvent<TextLayoutEventData>) => {
+      if (width <= 0) {
+        return;
+      }
+      const doneKey = `${width}|${text}`;
+      if (doneKeyRef.current === doneKey) {
+        return;
+      }
+      const eventKey = `${doneKey}|${probe}`;
+      if (lastEventRef.current === eventKey) {
+        return;
+      }
+      lastEventRef.current = eventKey;
+
+      const lines = event.nativeEvent.lines;
+      const firstWidth = lines[0]?.width ?? 0;
+      const overflows = lines.length > 1 || firstWidth > width + 0.5;
+
+      let search = searchRef.current;
+      if (!search || search.source !== text || search.width !== width) {
+        if (!overflows) {
+          doneKeyRef.current = doneKey;
+          if (display !== text) {
+            setDisplay(text);
+          }
+          return;
+        }
+        const mid = Math.ceil(text.length / 2);
+        searchRef.current = {lo: 0, hi: text.length, mid, source: text, width};
+        setProbe(withRtlEllipsis(text.slice(0, mid)));
+        return;
+      }
+
+      if (overflows) {
+        search.hi = search.mid - 1;
+      } else {
+        search.lo = search.mid;
+      }
+
+      if (search.lo >= search.hi) {
+        doneKeyRef.current = doneKey;
+        setDisplay(
+          search.lo <= 0
+            ? withRtlEllipsis('')
+            : withRtlEllipsis(text.slice(0, search.lo)),
+        );
+        return;
+      }
+
+      search.mid = Math.ceil((search.lo + search.hi) / 2);
+      setProbe(withRtlEllipsis(text.slice(0, search.mid)));
+    },
+    [text, width, probe, display],
+  );
+
+  return {probe, display, onTextLayout};
+}
+
+function VersePreview({text}: {text: string}) {
+  const [width, setWidth] = useState(0);
+  const {probe, display, onTextLayout} = useFittedVerseText(text, width);
+
+  return (
+    <View
+      style={styles.textWrap}
+      onLayout={event => {
+        const next = Math.floor(event.nativeEvent.layout.width);
+        if (next !== width) {
+          setWidth(next);
+        }
+      }}>
+      {width > 0 ? (
+        <Text
+          pointerEvents="none"
+          style={[styles.text, styles.measure, {width}]}
+          onTextLayout={onTextLayout}>
+          {probe}
+        </Text>
+      ) : null}
+      <Text style={styles.text} numberOfLines={1}>
+        {display}
+      </Text>
+    </View>
+  );
 }
 
 export default function VerseRangeRow({
@@ -22,23 +145,15 @@ export default function VerseRangeRow({
 
   return (
     <View style={styles.row}>
-      <View style={styles.badge}>
+      <View style={[styles.badge, styles.opticalNudge]}>
         <Typography family="cairo" weight="bold" style={styles.badgeText}>
           {toArabicNumerals(verseNumber)}
         </Typography>
       </View>
-      <Typography family="cairo" style={styles.label}>
+      <Typography family="cairo" style={[styles.label, styles.opticalNudge]}>
         {label}
       </Typography>
-      {text ? (
-        <Typography
-          family="amiriQuran"
-          numberOfLines={1}
-          ellipsizeMode="tail"
-          style={styles.text}>
-          {text}
-        </Typography>
-      ) : null}
+      {text ? <VersePreview text={text} /> : null}
     </View>
   );
 }
@@ -49,6 +164,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     overflow: 'visible',
+  },
+  opticalNudge: {
+    transform: [{translateY: VERSE_PREVIEW_OPTICAL_NUDGE_Y}],
   },
   badge: {
     width: 20,
@@ -65,19 +183,32 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 10,
+    lineHeight: 16,
     color: colors.mutedForeground,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
-  // Amiri Quran (unitsPerEm 1000): typo ascent/descent 1815/-634 = 2.449×,
-  // sample ink up to 36.88px at size 15 (2:37 ascent 26.5, 2:75 descent 10.38).
-  // lineHeight 24 (1.6×) clipped tashkeel; 40 (2.67×) clears the ink in every
-  // baseline placement. includeFontPadding must be off so Android doesn't
-  // shrink the box back toward the typo metrics and clip marks.
-  text: {
+  textWrap: {
     flex: 1,
-    fontSize: 15,
-    lineHeight: 40,
+    justifyContent: 'center',
+    overflow: 'visible',
+  },
+  // Amiri Quran typo metrics need a 40px line (see versePreview.utils.ts).
+  // includeFontPadding is off so Android doesn't shrink the box and clip marks.
+  // The glyph body is optically aligned with the badge/label via opticalNudge
+  // rather than translating this text (which would clip tall tashkeel).
+  text: {
+    fontFamily: fontFamilies.amiriQuran,
+    fontSize: VERSE_PREVIEW_FONT_SIZE,
+    lineHeight: VERSE_PREVIEW_LINE_HEIGHT,
     color: colors.dimmedForeground,
     includeFontPadding: false,
     textAlignVertical: 'center',
+    textAlign: 'right',
+    writingDirection: 'rtl',
+  },
+  measure: {
+    position: 'absolute',
+    opacity: 0,
   },
 });
