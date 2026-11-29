@@ -201,7 +201,7 @@ export default function SplashScreen({
                 {flexDirection: taglineDirection},
               ]}>
               <Text
-                style={styles.tagline}
+                style={[styles.tagline, textIsRTL && styles.taglineArabic]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.8}>
@@ -216,7 +216,7 @@ export default function SplashScreen({
                 {flexDirection: taglineDirection},
               ]}>
               <Text
-                style={styles.tagline}
+                style={[styles.tagline, textIsRTL && styles.taglineArabic]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.8}>
@@ -293,6 +293,12 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
     letterSpacing: 0.08 * TAGLINE_SIZE,
     color: 'rgba(196,154,60,0.6)',
+  },
+  // Arabic is cursive: letter spacing would open gaps in the joins and in the
+  // tatweel (kashida) that stretches «حـفــظ ثـابــت» to balance the other
+  // side (Android already skips spacing for Arabic; this makes it explicit).
+  taglineArabic: {
+    letterSpacing: 0,
   },
   // Centre (not top) sits on the letters' visual middle; rotating a square
   // about its centre keeps that point fixed. Equal margins give equal gaps.
