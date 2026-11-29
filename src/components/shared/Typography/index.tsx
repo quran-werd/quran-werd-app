@@ -50,6 +50,9 @@ function resolveFontFamily(family: Family, weight: Weight): string {
   if (family === 'amiriBold') {
     return fontFamilies.amiriBold;
   }
+  if (family === 'reemKufiBold') {
+    return fontFamilies.reemKufiBold;
+  }
   if (family === 'amiriQuran') {
     return fontFamilies.amiriQuran;
   }

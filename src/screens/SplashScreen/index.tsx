@@ -23,13 +23,14 @@ const WORDMARK = 'وِرد';
 const TAGLINE = 'راجع • احفظ • تذكّر';
 
 const WORDMARK_SIZE = 56;
-const WORDMARK_LINE_HEIGHT = getLineHeight(WORDMARK_SIZE, 'amiriBold');
+const WORDMARK_LINE_HEIGHT = getLineHeight(WORDMARK_SIZE, 'reemKufiBold');
 const WORDMARK_BLEED = (WORDMARK_LINE_HEIGHT - WORDMARK_SIZE) / 2;
-// Gap between the wordmark's full line box and the gold underline. Matches the
-// login wordmark (6px at 42px, WordmarkHero) scaled to 56px. The kasra under
-// the و hangs about half an em below the baseline, so the underline must sit
-// below the whole line box, not inside its bottom bleed, or it hits the kasra.
-const UNDERLINE_GAP = Math.round((6 * WORDMARK_SIZE) / 42);
+// Gap between the wordmark's full line box and the gold underline. In Reem Kufi
+// Bold the kasra under the و reaches 0.43em below the baseline, about 1px above
+// the bottom of the 1.6x line box, so 14px here leaves ~15px of clear space
+// (WordmarkHero uses the same rule at 42px). The underline must sit below the
+// whole line box, not inside its bottom bleed, or it hits the kasra.
+const UNDERLINE_GAP = 14;
 // The old layout pulled the underline up into the line box (-BLEED + 10px).
 // Hand that extra height back below the text group so the centred stack, and
 // with it the logo and wordmark positions, stays exactly where it was.
@@ -131,7 +132,7 @@ export default function SplashScreen({
           <Animated.View style={wordmarkStyle}>
             <Typography
               variant="heading"
-              family="amiriBold"
+              family="reemKufiBold"
               align="center"
               style={styles.wordmark}>
               {WORDMARK}
