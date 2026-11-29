@@ -10,6 +10,7 @@ import Animated, {
   WithTimingConfig,
 } from 'react-native-reanimated';
 import {LinearGradient} from 'expo-linear-gradient';
+import {useTranslation} from 'react-i18next';
 import BrandMark from '../../components/shared/BrandMark';
 import Typography from '../../components/shared/Typography';
 import {colors} from '../../styles/colors';
@@ -20,7 +21,6 @@ import SplashBackdrop from './components/SplashBackdrop';
 import {LOGIN_BRAND_MARK_TOP} from './splashHandoff';
 
 const WORDMARK = 'وِرد';
-const TAGLINE = 'راجع • احفظ • تذكّر';
 
 const WORDMARK_SIZE = 56;
 const WORDMARK_LINE_HEIGHT = getLineHeight(WORDMARK_SIZE, 'reemKufiBold');
@@ -69,6 +69,7 @@ export default function SplashScreen({
   exitProgress,
   moveLogoToLogin,
 }: SplashScreenProps) {
+  const {t} = useTranslation();
   const logoIn = useEntrance(0, 700, EASE_OUT_QUINT);
   const wordmarkIn = useEntrance(250, 650, EASE_OUT_QUINT);
   const underlineIn = useEntrance(400, 500, EASE_OUT_EXPO);
@@ -150,7 +151,7 @@ export default function SplashScreen({
 
           <Animated.View style={taglineStyle}>
             <Typography variant="label" align="center" style={styles.tagline}>
-              {TAGLINE}
+              {t('splash.tagline')}
             </Typography>
           </Animated.View>
         </Animated.View>

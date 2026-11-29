@@ -14,6 +14,9 @@
     "legalNote": "By continuing you agree to the Terms of Service and Privacy Policy",
     "networkError": "Couldn't reach the server. Check your internet connection and try again."
   },
+  "splash": {
+    "tagline": "Daily review • Lasting memorization"
+  },
   "home": {
     "title": "Current Werd",
     "greeting": "Peace be upon you",
