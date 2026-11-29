@@ -5,7 +5,7 @@ import {
   CurrentWerdResponse,
   CompleteWerdResponse,
 } from '../../services/revisionPlan.service';
-import {ApiError} from '../../types/api.types';
+import {describeApiError} from '../../utils/apiError.utils';
 
 export const fetchCurrentWerd = createAsyncThunk<CurrentWerdResponse>(
   'revisionSession/fetchCurrent',
@@ -13,11 +13,7 @@ export const fetchCurrentWerd = createAsyncThunk<CurrentWerdResponse>(
     try {
       return await getCurrentWerd();
     } catch (error) {
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : 'Failed to fetch current werd';
-      return rejectWithValue(message);
+      return rejectWithValue(describeApiError(error, 'errors.loadWerd'));
     }
   },
 );
@@ -28,9 +24,7 @@ export const completeWerd = createAsyncThunk<CompleteWerdResponse, string>(
     try {
       return await completeWerdRequest(werdId);
     } catch (error) {
-      const message =
-        error instanceof ApiError ? error.message : 'Failed to complete werd';
-      return rejectWithValue(message);
+      return rejectWithValue(describeApiError(error, 'errors.completeWerd'));
     }
   },
 );

@@ -78,21 +78,21 @@ describe('memorizationSlice delete range', () => {
 });
 
 describe('getDeleteRangeErrorMessage', () => {
-  it('returns the localized network message on timeout', () => {
+  it('explains a timeout (sleeping server)', () => {
     const error = axiosError('timeout of 90000ms exceeded', 'ECONNABORTED');
     expect(getDeleteRangeErrorMessage(error)).toBe(
-      i18n.t('memorization.delete.networkError'),
+      `${i18n.t('errors.deleteRange')}. ${i18n.t('errors.timeoutHint')}`,
     );
   });
 
-  it('returns the localized network message on a network error', () => {
+  it('explains a network error', () => {
     const error = axiosError('Network Error');
     expect(getDeleteRangeErrorMessage(error)).toBe(
-      i18n.t('memorization.delete.networkError'),
+      `${i18n.t('errors.deleteRange')}. ${i18n.t('errors.networkHint')}`,
     );
   });
 
-  it('appends the HTTP status when the server rejects the delete', () => {
+  it('appends the HTTP status and server message when the server rejects the delete', () => {
     const error = new AxiosError('Request failed with status code 400');
     error.response = {
       status: 400,
@@ -102,13 +102,13 @@ describe('getDeleteRangeErrorMessage', () => {
       data: {success: false, error: 'Memorization validation failed'},
     };
     expect(getDeleteRangeErrorMessage(error)).toBe(
-      `${i18n.t('memorization.delete.error')} (400)`,
+      `${i18n.t('errors.deleteRange')} (400: Memorization validation failed)`,
     );
   });
 
   it('returns the localized generic delete error otherwise', () => {
     expect(getDeleteRangeErrorMessage(new Error('boom'))).toBe(
-      i18n.t('memorization.delete.error'),
+      `${i18n.t('errors.deleteRange')}.`,
     );
   });
 });

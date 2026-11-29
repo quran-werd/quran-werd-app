@@ -10,6 +10,8 @@ import {useAppSelector, useAppDispatch} from '../../store/hooks';
 import {
   clearDeleteError,
   selectMemorizationDeleteError,
+  selectMemorizationError,
+  selectMemorizationLoading,
   selectMemorizationDeleting,
   selectMemorizationRanges,
 } from '../../features/Memorization/memorizationSlice';
@@ -27,6 +29,7 @@ import {MemorizationVerseRange} from '../../types/memorization.types';
 import {computeMemorizationTotals} from '../../utils/helpers.utils';
 import {formatCount} from '../../utils/count.utils';
 import LoadingState from './components/LoadingState';
+import ErrorBanner from '../../components/shared/ErrorBanner';
 
 function PlusIcon() {
   return (
@@ -65,6 +68,8 @@ export default function MyMemorizationsScreen() {
   const ranges = useAppSelector(selectMemorizationRanges);
   const isDeleting = useAppSelector(selectMemorizationDeleting);
   const deleteError = useAppSelector(selectMemorizationDeleteError);
+  const loadError = useAppSelector(selectMemorizationError);
+  const isLoading = useAppSelector(selectMemorizationLoading);
   const dispatch = useAppDispatch();
   const {t} = useTranslation();
   const navigation = useNavigation<any>();
@@ -74,6 +79,10 @@ export default function MyMemorizationsScreen() {
   useEffect(() => {
     dispatch(fetchMemorizations()).finally(() => setInitializing(false));
   }, [dispatch]);
+
+  const handleRetryLoad = () => {
+    dispatch(fetchMemorizations());
+  };
 
   const handleDeleteRange = async (
     surah: number,
@@ -135,11 +144,27 @@ export default function MyMemorizationsScreen() {
 
       {initializing ? (
         <LoadingState />
+      ) : loadError && !hasRanges ? (
+        // Don't show the "no memorizations yet" empty state when the list
+        // simply failed to load.
+        <View style={styles.loadError}>
+          <ErrorBanner
+            message={loadError}
+            onRetry={handleRetryLoad}
+            retrying={isLoading}
+          />
+        </View>
       ) : hasRanges ? (
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollViewContent}
           showsVerticalScrollIndicator={false}>
+          <ErrorBanner
+            message={loadError}
+            onRetry={handleRetryLoad}
+            retrying={isLoading}
+            style={styles.inlineError}
+          />
           <SurahDetailsList
             surahs={ranges}
             onDeleteRange={handleDeleteRange}
@@ -228,6 +253,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.goldBorderSubtle,
   },
   scrollView: {flex: 1},
+  loadError: {
+    paddingHorizontal: spacing[16],
+    paddingTop: spacing[24],
+  },
+  inlineError: {
+    marginBottom: spacing[16],
+  },
   scrollViewContent: {
     paddingHorizontal: spacing[16],
     paddingBottom: spacing[8],

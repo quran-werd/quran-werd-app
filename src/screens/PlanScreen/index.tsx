@@ -17,7 +17,11 @@ import {
   selectRevisionPlan,
   selectRevisionPlanLoading,
   selectRevisionPlanError,
+  selectRevisionPlanSaving,
+  selectRevisionPlanSaveError,
+  clearPlanSaveError,
 } from '../../features/RevisionPlan/revisionPlanSlice';
+import ErrorBanner from '../../components/shared/ErrorBanner';
 import {formatCount} from '../../utils/count.utils';
 import {
   calendarDaysToFinish,
@@ -44,6 +48,8 @@ export default function PlanScreen() {
   const plan = useAppSelector(selectRevisionPlan);
   const loading = useAppSelector(selectRevisionPlanLoading);
   const loadError = useAppSelector(selectRevisionPlanError);
+  const isSaving = useAppSelector(selectRevisionPlanSaving);
+  const saveError = useAppSelector(selectRevisionPlanSaveError);
   const insets = useSafeAreaInsets();
   const [initializing, setInitializing] = useState(true);
 
@@ -56,6 +62,9 @@ export default function PlanScreen() {
   }, [dispatch]);
 
   const handleGenerate = () => {
+    if (isSaving) {
+      return;
+    }
     dispatch(generatePlan({dailyCapacity: DEFAULT_CAPACITY}));
   };
 
@@ -154,8 +163,11 @@ export default function PlanScreen() {
         <EmptyState
           onGenerate={handleGenerate}
           onRetry={loadPlan}
-          loading={loading}
+          loading={loading || isSaving}
           variant={loadError && !loading ? 'error' : 'empty'}
+          errorMessage={loadError}
+          actionError={saveError}
+          onDismissActionError={() => dispatch(clearPlanSaveError())}
         />
       </View>
     );
@@ -203,6 +215,12 @@ export default function PlanScreen() {
               </View>
             </View>
 
+            {/* A failed refresh keeps the last plan on screen but says so. */}
+            <ErrorBanner
+              message={loading ? null : loadError}
+              onRetry={loadPlan}
+              style={styles.refreshError}
+            />
             <CapacityGoalCard />
           </View>
         }
@@ -253,6 +271,10 @@ export default function PlanScreen() {
 }
 
 const styles = StyleSheet.create({
+  refreshError: {
+    marginHorizontal: spacing[16],
+    marginBottom: spacing[12],
+  },
   container: {flex: 1, backgroundColor: colors.background},
   list: {paddingBottom: spacing[24]},
   header: {

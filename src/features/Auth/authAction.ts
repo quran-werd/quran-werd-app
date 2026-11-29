@@ -20,12 +20,10 @@ import {
   MOCK_LOGIN_NAME,
   MOCK_LOGIN_GOOGLE_ID,
 } from '../../services/config';
-import {
-  setAuthToken,
-  clearAuthToken,
-  getApiErrorMessage,
-} from '../../services/werdApi';
+import {setAuthToken, clearAuthToken} from '../../services/werdApi';
 import axios from 'axios';
+import {ApiError} from '../../types/api.types';
+import {describeApiError} from '../../utils/apiError.utils';
 import {
   saveAuthData,
   clearAuthData,
@@ -90,8 +88,8 @@ export const signInWithGoogle = createAsyncThunk(
       if (isErrorWithCode(error)) {
         return rejectWithValue(googleMessage);
       }
-      if (axios.isAxiosError(error)) {
-        return rejectWithValue(getApiErrorMessage(error));
+      if (axios.isAxiosError(error) || error instanceof ApiError) {
+        return rejectWithValue(describeApiError(error, 'errors.signIn'));
       }
       return rejectWithValue(googleMessage);
     }
@@ -122,8 +120,8 @@ export const signInWithMock = createAsyncThunk(
 
       return response;
     } catch (error: unknown) {
-      if (axios.isAxiosError(error)) {
-        return rejectWithValue(getApiErrorMessage(error));
+      if (axios.isAxiosError(error) || error instanceof ApiError) {
+        return rejectWithValue(describeApiError(error, 'errors.signIn'));
       }
       return rejectWithValue(
         error instanceof Error ? error.message : 'Mock sign-in failed',
@@ -138,7 +136,7 @@ export const fetchCurrentUser = createAsyncThunk(
     try {
       return await getMe();
     } catch (error: unknown) {
-      return rejectWithValue(getApiErrorMessage(error));
+      return rejectWithValue(describeApiError(error, 'errors.loadUser'));
     }
   },
 );
@@ -175,7 +173,7 @@ export const restoreSession = createAsyncThunk(
     } catch (error: unknown) {
       clearAuthToken();
       await clearAuthData();
-      return rejectWithValue(getApiErrorMessage(error));
+      return rejectWithValue(describeApiError(error, 'errors.loadUser'));
     }
   },
 );
@@ -188,7 +186,7 @@ export const updateUserName = createAsyncThunk(
       await saveStoredUser(user);
       return user;
     } catch (error: unknown) {
-      return rejectWithValue(getApiErrorMessage(error));
+      return rejectWithValue(describeApiError(error, 'errors.updateName'));
     }
   },
 );

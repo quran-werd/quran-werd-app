@@ -2,8 +2,10 @@ import {useEffect, useMemo, useState} from 'react';
 import {useAppDispatch, useAppSelector} from '../../../store/hooks';
 import {updateCapacity} from '../../../features/RevisionPlan/revisionPlanAction';
 import {
+  clearPlanSaveError,
   selectRevisionPlan,
-  selectRevisionPlanError,
+  selectRevisionPlanSaveError,
+  selectRevisionPlanSaving,
 } from '../../../features/RevisionPlan/revisionPlanSlice';
 import {toArabicNumerals, toWesternDigits} from '../../../content';
 import {normalizeRevisionDays} from '../../../utils/revisionDays.utils';
@@ -18,7 +20,8 @@ export const DEFAULT_CAPACITY = 20;
 export function usePlanCapacity() {
   const dispatch = useAppDispatch();
   const plan = useAppSelector(selectRevisionPlan);
-  const error = useAppSelector(selectRevisionPlanError);
+  const error = useAppSelector(selectRevisionPlanSaveError);
+  const isSaving = useAppSelector(selectRevisionPlanSaving);
 
   const [capacity, setCapacity] = useState(String(DEFAULT_CAPACITY));
   const [justSaved, setJustSaved] = useState(false);
@@ -59,7 +62,14 @@ export function usePlanCapacity() {
     setCapacity(value);
   };
 
+  const dismissError = () => {
+    dispatch(clearPlanSaveError());
+  };
+
   const handleUpdateCapacity = async () => {
+    if (isSaving) {
+      return;
+    }
     const value = parseInt(capacity, 10);
     if (value > 0) {
       setJustSaved(false);
@@ -72,7 +82,7 @@ export function usePlanCapacity() {
         ).unwrap();
         setJustSaved(true);
       } catch {
-        // error surfaced via selectRevisionPlanError
+        // error surfaced via selectRevisionPlanSaveError (shown in the card)
       }
     }
   };
@@ -107,6 +117,8 @@ export function usePlanCapacity() {
     displayValue,
     justSaved,
     error,
+    isSaving,
+    dismissError,
     weeklyPages,
     weeklyLabel,
     handleCapacityChange,

@@ -5,6 +5,7 @@ import Svg, {Path} from 'react-native-svg';
 import BottomSheet from '../../shared/BottomSheet';
 import Button from '../../shared/Button';
 import Typography from '../../shared/Typography';
+import ErrorBanner from '../../shared/ErrorBanner';
 import {colors} from '../../../styles/colors';
 import {radius} from '../../../styles/radius';
 import {Verse} from '../../../types/quran-pager.types';
@@ -27,6 +28,7 @@ import {getSurahNameArabic} from '../../../content';
 import {formatCount} from '../../../utils/count.utils';
 import MemorizedRangeItem from '../../MemorizedRangeItem';
 import {mapMemorizedRangesToSaveMemorizationRequest} from '../../../utils/helpers.utils';
+import {toErrorMessage} from '../../../utils/apiError.utils';
 
 interface MemorizationSelectionSheetProps {
   visible: boolean;
@@ -47,16 +49,22 @@ export const MemorizationSelectionSheet: React.FC<
   const ranges = useAppSelector(selectRanges);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSucceeded, setSaveSucceeded] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Reset the success view whenever the sheet is dismissed, so reopening it
   // for a new selection starts back on the ranges list.
   useEffect(() => {
     if (!visible) {
       setSaveSucceeded(false);
+      setSaveError(null);
     }
   }, [visible]);
 
   const handleRemoveRange = (rangeId: string) => {
+    if (isSaving) {
+      return;
+    }
+    setSaveError(null);
     dispatch(removeRange(rangeId));
   };
 
@@ -118,16 +126,21 @@ export const MemorizationSelectionSheet: React.FC<
   };
 
   const handleSave = async () => {
+    if (isSaving) {
+      return;
+    }
     setIsSaving(true);
+    setSaveError(null);
     try {
       await onSave(
         mapMemorizedRangesToSaveMemorizationRequest(memorizedRanges),
       );
+      // Only reached once the server confirmed the save.
       dispatch(clearRanges());
       setSaveSucceeded(true);
     } catch (error) {
-      // Save failed, don't close the sheet
-      console.error('Failed to save memorization ranges:', error);
+      // Keep the sheet open with the selection intact and say why it failed.
+      setSaveError(toErrorMessage(error, 'errors.saveRanges'));
     } finally {
       setIsSaving(false);
     }
@@ -227,6 +240,11 @@ export const MemorizationSelectionSheet: React.FC<
 
           {memorizedRanges.length > 0 ? (
             <View style={styles.footer}>
+              <ErrorBanner
+                message={saveError}
+                onDismiss={() => setSaveError(null)}
+                style={styles.errorBanner}
+              />
               <Button
                 title={t('memorization.selection.saveButton')}
                 onPress={handleSave}
@@ -275,6 +293,9 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
     borderTopWidth: 1,
     borderTopColor: colors.goldBorderFaint,
+  },
+  errorBanner: {
+    marginBottom: 12,
   },
   successState: {
     paddingHorizontal: 20,

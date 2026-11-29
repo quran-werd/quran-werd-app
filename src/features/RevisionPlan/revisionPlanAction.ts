@@ -6,6 +6,7 @@ import {
   updatePlanCapacity,
 } from '../../services/revisionPlan.service';
 import {ApiError} from '../../types/api.types';
+import {describeApiError} from '../../utils/apiError.utils';
 
 function isNotFound(error: unknown): boolean {
   if (error instanceof ApiError) {
@@ -26,9 +27,7 @@ export const fetchRevisionPlan = createAsyncThunk(
       if (isNotFound(error)) {
         return null;
       }
-      const message =
-        error instanceof ApiError ? error.message : 'Failed to fetch plan';
-      return rejectWithValue(message);
+      return rejectWithValue(describeApiError(error, 'errors.loadPlan'));
     }
   },
 );
@@ -41,9 +40,7 @@ export const generatePlan = createAsyncThunk(
     try {
       return await generateRevisionPlan(dailyCapacity, revisionDays);
     } catch (error) {
-      const message =
-        error instanceof ApiError ? error.message : 'Failed to generate plan';
-      return rejectWithValue(message);
+      return rejectWithValue(describeApiError(error, 'errors.generatePlan'));
     }
   },
 );
@@ -54,9 +51,7 @@ export const updateCapacity = createAsyncThunk(
     try {
       return await updatePlanCapacity(dailyCapacity, revisionDays);
     } catch (error) {
-      const message =
-        error instanceof ApiError ? error.message : 'Failed to update capacity';
-      return rejectWithValue(message);
+      return rejectWithValue(describeApiError(error, 'errors.updatePlan'));
     }
   },
 );

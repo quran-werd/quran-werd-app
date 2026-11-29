@@ -1,5 +1,11 @@
 import React from 'react';
-import {View, StyleSheet, TextInput, Pressable} from 'react-native';
+import {
+  View,
+  StyleSheet,
+  TextInput,
+  Pressable,
+  ActivityIndicator,
+} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {LinearGradient} from 'expo-linear-gradient';
 import Svg, {Line, Circle} from 'react-native-svg';
@@ -9,6 +15,7 @@ import Animated, {
   LinearTransition,
 } from 'react-native-reanimated';
 import Typography from '../../../components/shared/Typography';
+import ErrorBanner from '../../../components/shared/ErrorBanner';
 import {colors} from '../../../styles/colors';
 import {radius} from '../../../styles/radius';
 import {spacing} from '../../../styles/spacing';
@@ -64,6 +71,8 @@ export default function CapacityGoalCard() {
     displayValue,
     justSaved,
     error,
+    isSaving,
+    dismissError,
     weeklyLabel,
     handleCapacityChange,
     handleUpdateCapacity,
@@ -116,9 +125,12 @@ export default function CapacityGoalCard() {
           </View>
           <Pressable
             onPress={handleUpdateCapacity}
+            disabled={isSaving}
+            accessibilityState={{busy: isSaving, disabled: isSaving}}
             style={[
               styles.updateButton,
               justSaved && styles.updateButtonSaved,
+              isSaving && styles.updateButtonBusy,
             ]}>
             {justSaved ? (
               <Typography
@@ -134,13 +146,17 @@ export default function CapacityGoalCard() {
                 start={{x: 0, y: 0}}
                 end={{x: 1, y: 1}}
                 style={styles.updateButtonGradient}>
-                <Typography
-                  variant="caption"
-                  family="cairo"
-                  weight="bold"
-                  style={[styles.updateButtonText, {fontSize: 11}]}>
-                  {t('plan.updateCapacity')}
-                </Typography>
+                {isSaving ? (
+                  <ActivityIndicator size="small" color={colors.background} />
+                ) : (
+                  <Typography
+                    variant="caption"
+                    family="cairo"
+                    weight="bold"
+                    style={[styles.updateButtonText, {fontSize: 11}]}>
+                    {t('plan.updateCapacity')}
+                  </Typography>
+                )}
               </LinearGradient>
             )}
           </Pressable>
@@ -208,11 +224,7 @@ export default function CapacityGoalCard() {
           </Animated.View>
         ) : null}
 
-        {error ? (
-          <Typography variant="caption" color="muted">
-            {error}
-          </Typography>
-        ) : null}
+        <ErrorBanner message={error} onDismiss={dismissError} />
       </View>
     </Animated.View>
   );
@@ -292,6 +304,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[14] - 1,
     paddingHorizontal: spacing[12],
     alignItems: 'center',
+  },
+  updateButtonBusy: {
+    opacity: 0.7,
   },
   updateButtonSaved: {
     // The base button's Android elevation/shadow shows through a translucent

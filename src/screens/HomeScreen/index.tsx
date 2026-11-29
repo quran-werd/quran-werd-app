@@ -8,7 +8,12 @@ import {colors} from '../../styles/colors';
 import {spacing} from '../../styles/spacing';
 import {useAppDispatch, useAppSelector} from '../../store/hooks';
 import {fetchCurrentWerd} from '../../features/RevisionSession/revisionSessionAction';
-import {selectRevisionSessionLoading} from '../../features/RevisionSession/revisionSessionSlice';
+import {
+  selectRevisionSessionCurrent,
+  selectRevisionSessionError,
+  selectRevisionSessionLoading,
+} from '../../features/RevisionSession/revisionSessionSlice';
+import ErrorBanner from '../../components/shared/ErrorBanner';
 import GreetingHeader from './components/GreetingHeader';
 import TodayWerdCard from './components/TodayWerdCard';
 
@@ -16,6 +21,8 @@ export default function HomeScreen() {
   const {t} = useTranslation();
   const dispatch = useAppDispatch();
   const loading = useAppSelector(selectRevisionSessionLoading);
+  const loadError = useAppSelector(selectRevisionSessionError);
+  const current = useAppSelector(selectRevisionSessionCurrent);
   const insets = useSafeAreaInsets();
   const [initializing, setInitializing] = useState(true);
 
@@ -55,7 +62,16 @@ export default function HomeScreen() {
           {t('home.title')}
         </Typography>
 
-        <TodayWerdCard loading={initializing} />
+        <ErrorBanner
+          message={initializing || loading ? null : loadError}
+          onRetry={loadHome}
+          style={styles.loadError}
+        />
+        {/* Without data a failed load would read as "no werd yet"; only the
+            error (with retry) is shown then. */}
+        {!initializing && loadError && !current ? null : (
+          <TodayWerdCard loading={initializing || (loading && !current)} />
+        )}
       </ScrollView>
     </View>
   );
@@ -67,6 +83,10 @@ const styles = StyleSheet.create({
   divider: {
     height: 1,
     backgroundColor: colors.goldBorderSubtle,
+  },
+  loadError: {
+    marginHorizontal: spacing[20],
+    marginBottom: spacing[12],
   },
   werdLabel: {
     fontSize: 14,

@@ -169,7 +169,8 @@
     "restartRequired": "Please restart the app to apply changes",
     "language": "Language",
     "arabic": "العربية",
-    "english": "English"
+    "english": "English",
+    "close": "Close"
   },
   "rtl": {
     "enabledTitle": "RTL Enabled",
@@ -262,5 +263,20 @@
       "many": "{{n}} days",
       "other": "{{n}} days"
     }
+  },
+  "errors": {
+    "timeoutHint": "The server didn't respond in time; it may be waking up. Try again in a moment.",
+    "networkHint": "Check your internet connection and try again.",
+    "saveRanges": "Couldn't save the ranges",
+    "deleteRange": "Couldn't delete the range",
+    "loadMemorizations": "Couldn't load your memorizations",
+    "loadPlan": "Couldn't load your plan",
+    "generatePlan": "Couldn't create the plan",
+    "updatePlan": "Couldn't update the plan",
+    "loadWerd": "Couldn't load today's werd",
+    "completeWerd": "Couldn't mark the werd as done",
+    "updateName": "Couldn't save the name",
+    "signIn": "Couldn't sign in",
+    "loadUser": "Couldn't load your account"
   }
 }
