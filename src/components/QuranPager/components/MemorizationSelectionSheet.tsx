@@ -26,7 +26,7 @@ import {
 } from '../utils/verseSelection.utils';
 import {getSurahNameArabic} from '../../../content';
 import {formatCount} from '../../../utils/count.utils';
-import MemorizedRangeItem from '../../MemorizedRangeItem';
+import RangeCard from '../../shared/RangeCard';
 import {mapMemorizedRangesToSaveMemorizationRequest} from '../../../utils/helpers.utils';
 import {toErrorMessage} from '../../../utils/apiError.utils';
 
@@ -216,23 +216,18 @@ export const MemorizationSelectionSheet: React.FC<
             ) : (
               groupedRanges.map(([chapterNumber, group]) => (
                 <View key={chapterNumber} style={styles.group}>
-                  <Typography
-                    variant="caption"
-                    family="amiriBold"
-                    style={styles.groupLabel}>
-                    {getSurahNameArabic(chapterNumber)}
-                  </Typography>
-                  <View style={styles.groupItems}>
-                    {group.map(range => (
-                      <MemorizedRangeItem
-                        key={range.id}
-                        range={range}
-                        surahNumber={range.chapterNumber}
-                        onDelete={() => handleDelete(range.id)}
-                        showDeleteButton
-                      />
-                    ))}
-                  </View>
+                  {group.map(range => (
+                    <RangeCard
+                      key={range.id}
+                      surahNumber={range.chapterNumber}
+                      startVerse={range.startVerse}
+                      endVerse={range.endVerse}
+                      startText={range.startText || undefined}
+                      endText={range.endText || undefined}
+                      showSurahTitle
+                      onDelete={() => handleDelete(range.id)}
+                    />
+                  ))}
                 </View>
               ))
             )}
@@ -279,12 +274,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   group: {
-    gap: 8,
-  },
-  groupLabel: {
-    paddingHorizontal: 4,
-  },
-  groupItems: {
     gap: 8,
   },
   footer: {

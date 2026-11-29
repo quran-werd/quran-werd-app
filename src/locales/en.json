@@ -147,6 +147,9 @@
       "go": "Go",
       "jumpInvalid": "Invalid input",
       "jumpInvalidMessage": "Please enter a valid page number"
+    },
+    "rangeCard": {
+      "surahTitle": "Surah {{surah}}"
     }
   },
   "common": {

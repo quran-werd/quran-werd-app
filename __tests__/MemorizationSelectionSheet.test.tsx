@@ -12,7 +12,7 @@ jest.mock('../src/components/shared/BottomSheet', () => {
       visible ? <MockView>{children}</MockView> : null,
   };
 });
-jest.mock('../src/components/MemorizedRangeItem', () => {
+jest.mock('../src/components/shared/RangeCard', () => {
   const {View: MockView} = require('react-native');
   return {__esModule: true, default: () => <MockView testID="range-item" />};
 });

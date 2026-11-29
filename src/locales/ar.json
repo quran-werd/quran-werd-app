@@ -147,6 +147,9 @@
       "go": "انتقل",
       "jumpInvalid": "إدخال غير صحيح",
       "jumpInvalidMessage": "يرجى إدخال رقم صفحة صحيح"
+    },
+    "rangeCard": {
+      "surahTitle": "سورة {{surah}}"
     }
   },
   "common": {

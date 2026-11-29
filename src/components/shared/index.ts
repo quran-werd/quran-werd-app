@@ -8,6 +8,8 @@ export {default as BottomSheet} from './BottomSheet';
 export {default as DeleteConfirmationModal} from './DeleteConfirmationModal';
 export {default as Toast} from './Toast';
 export {default as ErrorBanner} from './ErrorBanner';
+export {default as RangeCard} from './RangeCard';
+export {default as VerseRangeRow} from './VerseRangeRow';
 export {default as SettingsToggle} from './SettingsToggle';
 export {default as SegmentedControl} from './SegmentedControl';
 export {default as Skeleton} from './Skeleton';

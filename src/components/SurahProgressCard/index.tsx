@@ -1,38 +1,56 @@
-import React, {useMemo, useState} from 'react';
-import {View, Pressable, StyleSheet} from 'react-native';
+import React, {useCallback, useMemo, useRef, useState} from 'react';
+import {View, Pressable, StyleSheet, LayoutChangeEvent} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import Animated, {
-  FadeIn,
-  FadeOut,
-  LinearTransition,
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
 } from 'react-native-reanimated';
 import {LinearGradient} from 'expo-linear-gradient';
 import Typography from '../shared/Typography';
+import RangeCard from '../shared/RangeCard';
 import AnimatedChevron from '../shared/icons/AnimatedChevron';
 import {colors} from '../../styles/colors';
 import {radius} from '../../styles/radius';
 import {shadows} from '../../styles/shadows';
 import {MemorizationVerseRange} from '../../types/memorization.types';
-import MemorizedRangeItem from '../MemorizedRangeItem';
 import SurahNumber from './components/SurahNumber';
 import {SURAHS_INFO, toArabicNumerals} from '../../content';
 import {
   getMemorizedPercentageFromRanges,
   getMemorizedVersesCountFromRanges,
 } from '../../utils/helpers.utils';
+import {
+  SURAH_CARD_TOGGLE_MS,
+  shouldCommitMeasuredHeight,
+  targetExpandHeight,
+} from '../../utils/expandableHeight.utils';
+
+const TOGGLE_ANIM = {
+  duration: SURAH_CARD_TOGGLE_MS,
+  easing: Easing.inOut(Easing.cubic),
+};
 
 interface SurahProgressCardProps {
   ranges: MemorizationVerseRange[];
   surahNumber: number;
   onDeleteRange?: (range: MemorizationVerseRange) => void;
+  isDeleting?: boolean;
+  deletingRange?: MemorizationVerseRange | null;
 }
 
 export default function SurahProgressCard({
   surahNumber,
   ranges,
   onDeleteRange,
+  isDeleting = false,
+  deletingRange = null,
 }: SurahProgressCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [contentMounted, setContentMounted] = useState(false);
+  const measuredHeightRef = useRef(0);
+  const height = useSharedValue(0);
   const {t} = useTranslation();
 
   const progressPercentage = useMemo(
@@ -47,9 +65,47 @@ export default function SurahProgressCard({
 
   const surahInfo = useMemo(() => SURAHS_INFO[surahNumber - 1], [surahNumber]);
 
+  const animateTo = useCallback((expanded: boolean, measured: number) => {
+    height.value = withTiming(
+      targetExpandHeight(expanded, measured),
+      TOGGLE_ANIM,
+    );
+  }, [height]);
+
+  const onContentLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const next = event.nativeEvent.layout.height;
+      if (!shouldCommitMeasuredHeight(measuredHeightRef.current, next)) {
+        return;
+      }
+      measuredHeightRef.current = next;
+      if (isExpanded) {
+        animateTo(true, next);
+      }
+    },
+    [animateTo, isExpanded],
+  );
+
+  const toggleExpanded = useCallback(() => {
+    const next = !isExpanded;
+    if (next) {
+      setContentMounted(true);
+    }
+    setIsExpanded(next);
+    animateTo(next, measuredHeightRef.current);
+  }, [animateTo, isExpanded]);
+
+  const expanderStyle = useAnimatedStyle(() => ({
+    height: height.value,
+  }));
+
+  const isThisRange = (range: MemorizationVerseRange) =>
+    !!deletingRange &&
+    deletingRange.from === range.from &&
+    deletingRange.to === range.to;
+
   return (
-    <Animated.View
-      layout={LinearTransition}
+    <View
       style={[
         styles.container,
         {
@@ -71,9 +127,7 @@ export default function SurahProgressCard({
         end={{x: 1, y: 0}}
         style={styles.hairline}
       />
-      <Pressable
-        style={styles.header}
-        onPress={() => setIsExpanded(prev => !prev)}>
+      <Pressable style={styles.header} onPress={toggleExpanded}>
         <SurahNumber surahNumber={surahNumber} />
         <View style={styles.surahInfo}>
           <Typography
@@ -89,7 +143,10 @@ export default function SurahProgressCard({
             })}
           </Typography>
         </View>
-        <AnimatedChevron expanded={isExpanded} />
+        <AnimatedChevron
+          expanded={isExpanded}
+          duration={SURAH_CARD_TOGGLE_MS}
+        />
       </Pressable>
 
       <View style={styles.progressTrack}>
@@ -108,33 +165,29 @@ export default function SurahProgressCard({
         />
       </View>
 
-      {isExpanded && ranges.length > 0 && (
-        <Animated.View
-          entering={FadeIn.duration(280)}
-          exiting={FadeOut.duration(200)}
-          style={styles.expandedContent}>
-          <View style={styles.expandedDivider} />
-          {ranges.map(range => (
-            <MemorizedRangeItem
-              key={`${range.from}-${range.to}`}
-              range={{
-                id: `${surahNumber}-${range.from}-${range.to}`,
-                startVerse: range.from,
-                endVerse: range.to,
-                startText: '',
-                endText: '',
-                wordsCount: 0,
-                versesCount: range.to - range.from + 1,
-                chapterNumber: surahNumber,
-              }}
-              surahNumber={surahNumber}
-              showDeleteButton={!!onDeleteRange}
-              onDelete={() => onDeleteRange?.(range)}
-            />
-          ))}
-        </Animated.View>
-      )}
-    </Animated.View>
+      <Animated.View
+        style={[styles.expander, expanderStyle]}
+        pointerEvents={isExpanded ? 'auto' : 'none'}>
+        {contentMounted && ranges.length > 0 ? (
+          <View style={styles.expandedContent} onLayout={onContentLayout}>
+            <View style={styles.expandedDivider} />
+            {ranges.map(range => (
+              <RangeCard
+                key={`${range.from}-${range.to}`}
+                surahNumber={surahNumber}
+                startVerse={range.from}
+                endVerse={range.to}
+                onDelete={
+                  onDeleteRange ? () => onDeleteRange(range) : undefined
+                }
+                deleteLoading={isDeleting && isThisRange(range)}
+                deleteDisabled={isDeleting}
+              />
+            ))}
+          </View>
+        ) : null}
+      </Animated.View>
+    </View>
   );
 }
 
@@ -176,11 +229,17 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: radius.full,
   },
+  expander: {
+    overflow: 'hidden',
+  },
   expandedContent: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
     paddingHorizontal: 16,
     paddingBottom: 12,
     gap: 8,
-    overflow: 'hidden',
   },
   expandedDivider: {
     height: 1,

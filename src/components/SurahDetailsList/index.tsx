@@ -63,6 +63,12 @@ export const SurahDetailsList: React.FC<SurahDetailsListProps> = ({
             key={surahNumber}
             surahNumber={Number(surahNumber)}
             ranges={ranges}
+            isDeleting={isDeleting}
+            deletingRange={
+              pendingDelete && pendingDelete.surah === Number(surahNumber)
+                ? pendingDelete.range
+                : null
+            }
             onDeleteRange={
               onDeleteRange
                 ? range => {
