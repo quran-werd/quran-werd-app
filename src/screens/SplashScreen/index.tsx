@@ -1,5 +1,11 @@
 import React, {useEffect} from 'react';
-import {I18nManager, LayoutChangeEvent, StyleSheet, View} from 'react-native';
+import {
+  I18nManager,
+  LayoutChangeEvent,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import Animated, {
   Easing,
   SharedValue,
@@ -15,7 +21,7 @@ import BrandMark from '../../components/shared/BrandMark';
 import Typography from '../../components/shared/Typography';
 import {colors} from '../../styles/colors';
 import {radius} from '../../styles/radius';
-import {getLineHeight} from '../../styles/typography';
+import {fontFamilies, getLineHeight} from '../../styles/typography';
 import LoadingDots from './components/LoadingDots';
 import SplashBackdrop from './components/SplashBackdrop';
 import {LOGIN_BRAND_MARK_TOP} from './splashHandoff';
@@ -55,6 +61,10 @@ const TAGLINE_BASELINE =
 const TAGLINE_VISUAL_MIDDLE = TAGLINE_BASELINE - 0.25 * TAGLINE_SIZE;
 const DIAMOND_SIZE = 5;
 const DIAMOND_GAP = 10;
+// Keeps the phrases off the screen edges. On a 320dp screen each side then
+// has (320 - 2*16 - 25) / 2 = 131.5dp: the Arabic phrases need 91 and 63dp;
+// the longer English one shrinks slightly to fit instead of wrapping.
+const TAGLINE_EDGE_PADDING = 16;
 
 const EASE_OUT_QUINT = Easing.bezier(0.22, 1, 0.36, 1);
 const EASE_OUT_EXPO = Easing.bezier(0.16, 1, 0.3, 1);
@@ -181,13 +191,38 @@ export default function SplashScreen({
             ]}
             accessible
             accessibilityLabel={t('splash.tagline')}>
-            <Typography variant="label" style={styles.tagline}>
-              {t('splash.taglineStart')}
-            </Typography>
+            {/* Two equal flex halves pin the diamond to the screen's centre
+                line (shared with the emblem, wordmark and gold line); each
+                phrase hugs the diamond from its own side. */}
+            <View
+              style={[
+                styles.taglineSide,
+                styles.taglineSideStart,
+                {flexDirection: taglineDirection},
+              ]}>
+              <Text
+                style={styles.tagline}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}>
+                {t('splash.taglineStart')}
+              </Text>
+            </View>
             <View style={styles.taglineDiamond} />
-            <Typography variant="label" style={styles.tagline}>
-              {t('splash.taglineEnd')}
-            </Typography>
+            <View
+              style={[
+                styles.taglineSide,
+                styles.taglineSideEnd,
+                {flexDirection: taglineDirection},
+              ]}>
+              <Text
+                style={styles.tagline}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}>
+                {t('splash.taglineEnd')}
+              </Text>
+            </View>
           </Animated.View>
         </Animated.View>
       </View>
@@ -213,6 +248,8 @@ const styles = StyleSheet.create({
   // Negative margins keep the spec's 56px line box; the views stay full height
   // because Android clips overflowing children while a view's opacity is animating.
   textGroup: {
+    // Full width so the tagline row can centre its diamond on the screen.
+    alignSelf: 'stretch',
     alignItems: 'center',
     marginTop: -WORDMARK_BLEED,
     marginBottom: -UNDERLINE_SHIFT,
@@ -231,10 +268,26 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   taglineRow: {
+    alignSelf: 'stretch',
     alignItems: 'flex-start',
     height: TAGLINE_LINE_HEIGHT,
+    paddingHorizontal: TAGLINE_EDGE_PADDING,
+  },
+  taglineSide: {
+    flex: 1,
+    minWidth: 0,
+  },
+  // The start half comes first in the row, so its main-axis end faces the
+  // diamond; the end half's main-axis start does. Works for both directions.
+  taglineSideStart: {
+    justifyContent: 'flex-end',
+  },
+  taglineSideEnd: {
+    justifyContent: 'flex-start',
   },
   tagline: {
+    flexShrink: 1,
+    fontFamily: fontFamilies.cairo.regular,
     fontSize: TAGLINE_SIZE,
     lineHeight: TAGLINE_LINE_HEIGHT,
     includeFontPadding: false,
