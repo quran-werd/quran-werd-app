@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useEffect, useState} from 'react';
 import {Modal, View, StyleSheet} from 'react-native';
 import {BlurView} from 'expo-blur';
 import {useTranslation} from 'react-i18next';
@@ -13,6 +13,10 @@ import {useAppSelector} from '../../store/hooks';
 import {selectIsAuthenticated} from '../../features/Auth/authSlice';
 import {toArabicNumerals} from '../../content';
 import {QCF_TOTAL_PAGES} from '../../services/qcfFonts/constants';
+import {
+  DOWNLOAD_POPUP_DELAY_MS,
+  shouldShowDownloadPopup,
+} from './shouldShowDownloadPopup';
 
 interface MushafLocalStoreGateProps {
   children: React.ReactNode;
@@ -23,14 +27,34 @@ interface MushafLocalStoreGateProps {
  * (first launch, a resumed interrupted build, or a rebuild after a Mushaf
  * data version bump). The app is always rendered: on the login page the
  * download runs silently, and only once the user is signed in does a
- * progress popup cover the app until the pages are ready.
+ * progress popup cover the app until the pages are ready. If the data and
+ * fonts are already cached, the popup never mounts as visible — not even
+ * for one frame while the cache is being checked.
  */
 export default function MushafLocalStoreGate({
   children,
 }: MushafLocalStoreGateProps) {
   const {t} = useTranslation();
-  const {store, isReady, progress, error, retry} = useMushafLocalStore();
+  const {store, isReady, progress, error, retry, needsDownload} =
+    useMushafLocalStore();
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
+  const [delayElapsed, setDelayElapsed] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setDelayElapsed(true),
+      DOWNLOAD_POPUP_DELAY_MS,
+    );
+    return () => clearTimeout(timer);
+  }, []);
+
+  const popupVisible = shouldShowDownloadPopup({
+    isAuthenticated,
+    isReady,
+    hasError: Boolean(error),
+    needsDownload,
+    delayElapsed,
+  });
 
   const totalPages = progress?.totalPages ?? 0;
   const pagesCompleted = progress?.pagesCompleted ?? 0;
@@ -48,7 +72,7 @@ export default function MushafLocalStoreGate({
     <MushafLocalStoreProvider store={store}>
       {children}
       <Modal
-        visible={isAuthenticated && !isReady}
+        visible={popupVisible}
         transparent
         animationType="fade">
         <View style={styles.backdrop}>
