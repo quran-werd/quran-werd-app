@@ -25,6 +25,15 @@ const TAGLINE = 'راجع • احفظ • تذكّر';
 const WORDMARK_SIZE = 56;
 const WORDMARK_LINE_HEIGHT = getLineHeight(WORDMARK_SIZE, 'amiriBold');
 const WORDMARK_BLEED = (WORDMARK_LINE_HEIGHT - WORDMARK_SIZE) / 2;
+// Gap between the wordmark's full line box and the gold underline. Matches the
+// login wordmark (6px at 42px, WordmarkHero) scaled to 56px. The kasra under
+// the و hangs about half an em below the baseline, so the underline must sit
+// below the whole line box, not inside its bottom bleed, or it hits the kasra.
+const UNDERLINE_GAP = Math.round((6 * WORDMARK_SIZE) / 42);
+// The old layout pulled the underline up into the line box (-BLEED + 10px).
+// Hand that extra height back below the text group so the centred stack, and
+// with it the logo and wordmark positions, stays exactly where it was.
+const UNDERLINE_SHIFT = WORDMARK_BLEED + UNDERLINE_GAP - 10;
 const GOLD_CLEAR = 'rgba(196,154,60,0)';
 
 const EASE_OUT_QUINT = Easing.bezier(0.22, 1, 0.36, 1);
@@ -119,7 +128,7 @@ export default function SplashScreen({
         </Animated.View>
 
         <Animated.View style={[styles.textGroup, textFade]}>
-          <Animated.View style={[styles.wordmarkBox, wordmarkStyle]}>
+          <Animated.View style={wordmarkStyle}>
             <Typography
               variant="heading"
               family="amiriBold"
@@ -169,9 +178,7 @@ const styles = StyleSheet.create({
   textGroup: {
     alignItems: 'center',
     marginTop: -WORDMARK_BLEED,
-  },
-  wordmarkBox: {
-    marginBottom: -WORDMARK_BLEED,
+    marginBottom: -UNDERLINE_SHIFT,
   },
   wordmark: {
     fontSize: WORDMARK_SIZE,
@@ -181,7 +188,7 @@ const styles = StyleSheet.create({
   underline: {
     width: 48,
     height: 2,
-    marginTop: 10,
+    marginTop: UNDERLINE_GAP,
     marginBottom: 14,
     borderRadius: radius.full,
     overflow: 'hidden',
