@@ -16,7 +16,7 @@ import {
   writeJsonAtomic,
 } from './paths';
 import {buildMushafPage, MushafPageBuildResult} from './buildMushafPage';
-import {downloadAllPageFonts} from '../qcfFonts';
+import {areQcfFontsCached, downloadAllPageFonts} from '../qcfFonts';
 import {
   MushafLocalStoreBuildProgress,
   MushafLocalStoreData,
@@ -67,6 +67,19 @@ export const getMushafLocalStoreStatus =
     );
     return dataInfo.exists ? 'ready' : 'missing';
   };
+
+/**
+ * Fast check used to decide whether the first-launch download popup should
+ * ever appear. True when page data is missing/stale or this font version
+ * is not fully cached. When this returns false, the popup must not render.
+ */
+export const needsMushafOrFontDownload = async (): Promise<boolean> => {
+  const [status, fontsCached] = await Promise.all([
+    getMushafLocalStoreStatus(),
+    areQcfFontsCached(),
+  ]);
+  return status !== 'ready' || !fontsCached;
+};
 
 export const loadMushafLocalStore =
   async (): Promise<MushafLocalStoreData | null> => {
