@@ -92,6 +92,20 @@ describe('getDeleteRangeErrorMessage', () => {
     );
   });
 
+  it('appends the HTTP status when the server rejects the delete', () => {
+    const error = new AxiosError('Request failed with status code 400');
+    error.response = {
+      status: 400,
+      statusText: 'Bad Request',
+      headers: {},
+      config: {} as never,
+      data: {success: false, error: 'Memorization validation failed'},
+    };
+    expect(getDeleteRangeErrorMessage(error)).toBe(
+      `${i18n.t('memorization.delete.error')} (400)`,
+    );
+  });
+
   it('returns the localized generic delete error otherwise', () => {
     expect(getDeleteRangeErrorMessage(new Error('boom'))).toBe(
       i18n.t('memorization.delete.error'),

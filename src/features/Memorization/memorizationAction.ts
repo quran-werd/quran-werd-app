@@ -6,14 +6,38 @@ import {
   MemorizationData,
 } from '../../services/memorizations.service';
 import {ApiError} from '../../types/api.types';
-import {isTimeoutOrNetworkError} from '../../services/werdApi';
+import axios from 'axios';
+import {
+  getApiErrorMessage,
+  isTimeoutOrNetworkError,
+} from '../../services/werdApi';
 import i18n from '../../i18n';
 
+const getHttpStatus = (error: unknown): number | undefined => {
+  if (axios.isAxiosError(error)) {
+    return error.response?.status;
+  }
+  if (error instanceof ApiError) {
+    return error.status;
+  }
+  return undefined;
+};
+
+// Keeps the localized message but appends the HTTP status so a server-side
+// failure (e.g. a 400 validation error) is distinguishable from the device
+// side when Osama reports it from a screenshot.
 export const getDeleteRangeErrorMessage = (error: unknown): string => {
   if (isTimeoutOrNetworkError(error)) {
     return i18n.t('memorization.delete.networkError');
   }
-  return i18n.t('memorization.delete.error');
+  const status = getHttpStatus(error);
+  if (__DEV__) {
+    console.warn(
+      `[memorization] delete range failed (${status ?? 'no status'}): ${getApiErrorMessage(error)}`,
+    );
+  }
+  const message = i18n.t('memorization.delete.error');
+  return status ? `${message} (${status})` : message;
 };
 
 export const fetchMemorizations = createAsyncThunk(
