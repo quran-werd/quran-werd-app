@@ -92,7 +92,7 @@ describe('getDeleteRangeErrorMessage', () => {
     );
   });
 
-  it('appends the HTTP status and server message when the server rejects the delete', () => {
+  it('shows a plain message (no status or server text) when the server rejects the delete', () => {
     const error = new AxiosError('Request failed with status code 400');
     error.response = {
       status: 400,
@@ -102,13 +102,13 @@ describe('getDeleteRangeErrorMessage', () => {
       data: {success: false, error: 'Memorization validation failed'},
     };
     expect(getDeleteRangeErrorMessage(error)).toBe(
-      `${i18n.t('errors.deleteRange')} (400: Memorization validation failed)`,
+      'تعذّر حذف النطاق. حاول مرة أخرى.',
     );
   });
 
   it('returns the localized generic delete error otherwise', () => {
     expect(getDeleteRangeErrorMessage(new Error('boom'))).toBe(
-      `${i18n.t('errors.deleteRange')}.`,
+      `${i18n.t('errors.deleteRange')}. ${i18n.t('errors.tryAgain')}`,
     );
   });
 });

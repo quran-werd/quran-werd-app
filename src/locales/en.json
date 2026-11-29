@@ -265,7 +265,7 @@
     }
   },
   "errors": {
-    "timeoutHint": "The server didn't respond in time; it may be waking up. Try again in a moment.",
+    "timeoutHint": "The service is taking a moment to start. Please try again shortly.",
     "networkHint": "Check your internet connection and try again.",
     "saveRanges": "Couldn't save the ranges",
     "deleteRange": "Couldn't delete the range",
@@ -277,6 +277,9 @@
     "completeWerd": "Couldn't mark the werd as done",
     "updateName": "Couldn't save the name",
     "signIn": "Couldn't sign in",
-    "loadUser": "Couldn't load your account"
+    "loadUser": "Couldn't load your account",
+    "tryAgain": "Please try again.",
+    "signInInProgress": "Sign-in is already in progress. Please wait a moment.",
+    "playServicesMissing": "Google services aren't available on this device. Update them and try again."
   }
 }

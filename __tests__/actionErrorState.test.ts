@@ -37,10 +37,10 @@ describe('revisionPlan save vs load state', () => {
       expect(state.isLoading).toBe(false);
       state = planReducer(state, {
         type: thunk.rejected.type,
-        payload: 'تعذّر تحديث الخطة (400)',
+        payload: 'تعذّر تحديث الخطة',
       });
       expect(state.isSaving).toBe(false);
-      expect(state.saveError).toBe('تعذّر تحديث الخطة (400)');
+      expect(state.saveError).toBe('تعذّر تحديث الخطة');
       expect(state.error).toBeNull();
       expect(state.plan).toEqual(plan);
     },
@@ -67,10 +67,10 @@ describe('revisionSession complete vs load state', () => {
     expect(state.isLoading).toBe(false);
     state = sessionReducer(state, {
       type: completeWerd.rejected.type,
-      payload: 'تعذّر تسجيل إنهاء الورد (500)',
+      payload: 'تعذّر تسجيل إنهاء الورد',
     });
     expect(state.isCompleting).toBe(false);
-    expect(state.completeError).toBe('تعذّر تسجيل إنهاء الورد (500)');
+    expect(state.completeError).toBe('تعذّر تسجيل إنهاء الورد');
     expect(state.error).toBeNull();
     state = sessionReducer(state, clearCompleteError());
     expect(state.completeError).toBeNull();
@@ -79,9 +79,9 @@ describe('revisionSession complete vs load state', () => {
   it('a failed load sets error', () => {
     const state = sessionReducer(undefined, {
       type: fetchCurrentWerd.rejected.type,
-      payload: 'تعذّر تحميل ورد اليوم (503)',
+      payload: 'تعذّر تحميل ورد اليوم',
     });
-    expect(state.error).toBe('تعذّر تحميل ورد اليوم (503)');
+    expect(state.error).toBe('تعذّر تحميل ورد اليوم');
     expect(state.isLoading).toBe(false);
   });
 });

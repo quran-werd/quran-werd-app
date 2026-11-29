@@ -54,27 +54,39 @@ describe('apiError.utils', () => {
     );
   });
 
-  it('includes status and the server error message for HTTP failures', () => {
+  it('shows only a plain sentence for HTTP failures (no status, no server text)', () => {
     const error = httpError(400, {
       success: false,
       error: 'Memorization validation failed',
     });
     expect(getApiErrorStatus(error)).toBe(400);
-    expect(describeApiError(error, KEY)).toBe(
-      'تعذّر حفظ النطاقات (400: Memorization validation failed)',
-    );
+    const message = describeApiError(error, KEY);
+    expect(message).toBe('تعذّر حفظ النطاقات. حاول مرة أخرى.');
+    expect(message).not.toMatch(/\d/);
+    expect(message).not.toContain('validation');
   });
 
-  it('falls back to body.message, then to the bare status', () => {
-    expect(describeApiError(httpError(500, {message: 'Boom'}), KEY)).toBe(
-      `${i18n.t(KEY)} (500: Boom)`,
-    );
-    expect(describeApiError(httpError(502, '<html>bad gateway</html>'), KEY)).toBe(
-      `${i18n.t(KEY)} (502)`,
-    );
-    expect(describeApiError(httpError(503, {error: '   '}), KEY)).toBe(
-      `${i18n.t(KEY)} (503)`,
-    );
+  it('never leaks status codes or server text whatever the body is', () => {
+    for (const [status, body] of [
+      [500, {message: 'Boom'}],
+      [502, '<html>bad gateway</html>'],
+      [503, {error: '   '}],
+      [401, {error: 'Unauthorized'}],
+    ] as const) {
+      expect(describeApiError(httpError(status, body), KEY)).toBe(
+        `${i18n.t(KEY)}. ${i18n.t('errors.tryAgain')}`,
+      );
+    }
+  });
+
+  it('keeps status and server message in the info used for dev logs', () => {
+    expect(
+      getApiErrorInfo(httpError(400, {error: 'Memorization validation failed'})),
+    ).toEqual({
+      kind: 'http',
+      status: 400,
+      serverMessage: 'Memorization validation failed',
+    });
   });
 
   it('truncates long server messages', () => {
@@ -87,26 +99,28 @@ describe('apiError.utils', () => {
   it('handles ApiError (success:false body on a 2xx)', () => {
     const error = new ApiError('Plan not found', 404);
     expect(describeApiError(error, 'errors.loadPlan')).toBe(
-      `${i18n.t('errors.loadPlan')} (404: Plan not found)`,
+      `${i18n.t('errors.loadPlan')}. ${i18n.t('errors.tryAgain')}`,
     );
   });
 
   it('handles unknown errors with just the action message', () => {
-    expect(describeApiError(new Error('boom'), KEY)).toBe(`${i18n.t(KEY)}.`);
+    expect(describeApiError(new Error('boom'), KEY)).toBe(
+      `${i18n.t(KEY)}. ${i18n.t('errors.tryAgain')}`,
+    );
     expect(getApiErrorInfo(undefined)).toEqual({kind: 'unknown'});
   });
 
   it('toErrorMessage keeps already-localized thunk payloads', () => {
-    expect(toErrorMessage('رسالة جاهزة (400)', KEY)).toBe('رسالة جاهزة (400)');
+    expect(toErrorMessage('رسالة جاهزة', KEY)).toBe('رسالة جاهزة');
     expect(toErrorMessage(httpError(401, {error: 'Unauthorized'}), KEY)).toBe(
-      `${i18n.t(KEY)} (401: Unauthorized)`,
+      `${i18n.t(KEY)}. ${i18n.t('errors.tryAgain')}`,
     );
   });
 
   it('localizes in English too', async () => {
     await i18n.changeLanguage('en');
     expect(describeApiError(httpError(400, {error: 'Bad'}), KEY)).toBe(
-      "Couldn't save the ranges (400: Bad)",
+      "Couldn't save the ranges. Please try again.",
     );
     await i18n.changeLanguage('ar');
   });

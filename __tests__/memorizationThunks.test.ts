@@ -76,7 +76,7 @@ describe('addMemorizationRanges (save ranges sheet)', () => {
     expect(store.getState().memorization.saveError).toBeNull();
   });
 
-  it('rejects with a visible message including the status and keeps ranges', async () => {
+  it('rejects with a plain visible message and keeps ranges', async () => {
     const store = await seeded();
     mocked.addRanges.mockRejectedValueOnce(rejection400());
 
@@ -86,8 +86,8 @@ describe('addMemorizationRanges (save ranges sheet)', () => {
 
     expect(addMemorizationRanges.rejected.match(result)).toBe(true);
     const message = result.payload as string;
-    expect(message.startsWith(i18n.t('errors.saveRanges'))).toBe(true);
-    expect(message).toContain('(400: Memorization validation failed');
+    expect(message).toBe('تعذّر حفظ النطاقات. حاول مرة أخرى.');
+    expect(message).not.toMatch(/\d/);
 
     const state = store.getState().memorization;
     expect(state.isSaving).toBe(false);
@@ -104,7 +104,7 @@ describe('addMemorizationRanges (save ranges sheet)', () => {
       store
         .dispatch(addMemorizationRanges([{surah: 2, from: 73, to: 75}]))
         .unwrap(),
-    ).rejects.toEqual(expect.stringContaining('(400'));
+    ).rejects.toBe('تعذّر حفظ النطاقات. حاول مرة أخرى.');
   });
 
   it('explains a timeout from a sleeping server', async () => {
@@ -122,7 +122,7 @@ describe('addMemorizationRanges (save ranges sheet)', () => {
 });
 
 describe('removeMemorizationRange', () => {
-  it('keeps the range and exposes the status on failure', async () => {
+  it('keeps the range and shows a plain message on failure', async () => {
     const store = await seeded();
     mocked.deleteRange.mockRejectedValueOnce(rejection400());
 
@@ -132,8 +132,7 @@ describe('removeMemorizationRange', () => {
     expect(removeMemorizationRange.rejected.match(result)).toBe(true);
     const state = store.getState().memorization;
     expect(state.isDeleting).toBe(false);
-    expect(state.deleteError).toContain(i18n.t('errors.deleteRange'));
-    expect(state.deleteError).toContain('(400');
+    expect(state.deleteError).toBe('تعذّر حذف النطاق. حاول مرة أخرى.');
     expect(state.ranges).toEqual(existing);
     expect(mocked.deleteRange).toHaveBeenCalledWith(2, 1, 5);
   });
@@ -148,7 +147,7 @@ describe('removeMemorizationRange', () => {
 });
 
 describe('fetchMemorizations', () => {
-  it('stores a load error with status so the screen can offer retry', async () => {
+  it('stores a plain load error so the screen can offer retry', async () => {
     const store = makeStore();
     const error = new AxiosError('Request failed with status code 500');
     error.response = {
@@ -162,6 +161,6 @@ describe('fetchMemorizations', () => {
     await store.dispatch(fetchMemorizations());
     const state = store.getState().memorization;
     expect(state.isLoading).toBe(false);
-    expect(state.error).toBe(`${i18n.t('errors.loadMemorizations')} (500: Internal)`);
+    expect(state.error).toBe('تعذّر تحميل محفوظاتك. حاول مرة أخرى.');
   });
 });

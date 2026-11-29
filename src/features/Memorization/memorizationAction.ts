@@ -7,9 +7,8 @@ import {
 } from '../../services/memorizations.service';
 import {describeApiError} from '../../utils/apiError.utils';
 
-// Keeps the localized message but appends the HTTP status (and the server's
-// short message) so a server-side rejection (e.g. a 400 validation error) is
-// distinguishable from a device/network problem in a screenshot.
+// Plain-language message for the delete modal; the status and server text
+// only go to the dev log.
 export const getDeleteRangeErrorMessage = (error: unknown): string =>
   describeApiError(error, 'errors.deleteRange');
 

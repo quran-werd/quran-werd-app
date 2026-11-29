@@ -24,6 +24,7 @@ import {setAuthToken, clearAuthToken} from '../../services/werdApi';
 import axios from 'axios';
 import {ApiError} from '../../types/api.types';
 import {describeApiError} from '../../utils/apiError.utils';
+import i18n from '../../i18n';
 import {
   saveAuthData,
   clearAuthData,
@@ -42,15 +43,21 @@ const getGoogleSignInErrorMessage = (error: unknown): string | null => {
       case statusCodes.SIGN_IN_CANCELLED:
         return null;
       case statusCodes.IN_PROGRESS:
-        return 'Sign-in is already in progress';
+        return i18n.t('errors.signInInProgress');
       case statusCodes.PLAY_SERVICES_NOT_AVAILABLE:
-        return 'Google Play Services is not available';
+        return i18n.t('errors.playServicesMissing');
       default:
-        return error.message || 'Google sign-in failed';
+        if (__DEV__) {
+          console.warn('[auth] Google sign-in failed:', error.code, error.message);
+        }
+        return `${i18n.t('errors.signIn')}. ${i18n.t('errors.tryAgain')}`;
     }
   }
 
-  return error instanceof Error ? error.message : 'Google sign-in failed';
+  if (__DEV__) {
+    console.warn('[auth] Google sign-in failed:', error);
+  }
+  return `${i18n.t('errors.signIn')}. ${i18n.t('errors.tryAgain')}`;
 };
 
 export const signInWithGoogle = createAsyncThunk(
@@ -68,7 +75,12 @@ export const signInWithGoogle = createAsyncThunk(
       const idToken = signInResult.data.idToken;
 
       if (!idToken) {
-        return rejectWithValue('Failed to get Google ID token');
+        if (__DEV__) {
+          console.warn('[auth] Google sign-in returned no ID token');
+        }
+        return rejectWithValue(
+          `${i18n.t('errors.signIn')}. ${i18n.t('errors.tryAgain')}`,
+        );
       }
 
       const response = await googleLogin(idToken);

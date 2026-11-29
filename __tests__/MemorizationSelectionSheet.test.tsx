@@ -68,7 +68,7 @@ beforeAll(async () => {
 
 describe('MemorizationSelectionSheet save', () => {
   it('shows the server error, keeps the selection and the sheet open on failure', async () => {
-    const message = 'تعذّر حفظ النطاقات (400: Memorization validation failed)';
+    const message = 'تعذّر حفظ النطاقات. حاول مرة أخرى.';
     const onSave = jest.fn().mockRejectedValue(message);
     const {tree, store} = await render(onSave);
 

@@ -57,10 +57,11 @@ export function getApiErrorInfo(error: unknown): ApiErrorInfo {
 }
 
 /**
- * Builds the localized, user-visible message for a failed request:
- *  - timeout  → "<action failed>. <server may be asleep, retry>"
- *  - network  → "<action failed>. <check your connection>"
- *  - HTTP     → "<action failed> (400: server message)"
+ * Builds the localized, user-facing message for a failed request. It is plain
+ * language only — no status codes or server text (those go to the dev log):
+ *  - timeout  → "<action failed>. <the service needs a moment, retry shortly>"
+ *  - network  → "<action failed>. <check your internet>"
+ *  - anything else → "<action failed>. <try again>"
  * `messageKey` is the i18n key of the action-specific sentence, e.g.
  * `errors.saveRanges`.
  */
@@ -82,12 +83,8 @@ export function describeApiError(error: unknown, messageKey: string): string {
       return `${base}. ${i18n.t('errors.timeoutHint')}`;
     case 'network':
       return `${base}. ${i18n.t('errors.networkHint')}`;
-    case 'http':
-      return info.serverMessage
-        ? `${base} (${info.status}: ${info.serverMessage})`
-        : `${base} (${info.status})`;
     default:
-      return `${base}.`;
+      return `${base}. ${i18n.t('errors.tryAgain')}`;
   }
 }
 
