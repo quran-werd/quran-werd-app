@@ -1,10 +1,12 @@
-import React from 'react';
+import React, {useEffect} from 'react';
 import {
   View,
   StyleSheet,
   TextInput,
   Pressable,
   ActivityIndicator,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {LinearGradient} from 'expo-linear-gradient';
@@ -71,8 +73,27 @@ function FilterIcon({color}: {color: string}) {
   );
 }
 
-export default function CapacityGoalCard() {
+export type CapacitySettings = {dailyCapacity: number; revisionDays: number[]};
+
+interface CapacityGoalCardProps {
+  /**
+   * 'update' (Plan screen) saves through its own «تحديث الخطة» button.
+   * 'setup' (first-login onboarding) has no button: the days are shown open
+   * and the chosen values are reported through onSettingsChange so the
+   * screen can create the plan with them.
+   */
+  mode?: 'update' | 'setup';
+  onSettingsChange?: (settings: CapacitySettings) => void;
+  style?: StyleProp<ViewStyle>;
+}
+
+export default function CapacityGoalCard({
+  mode = 'update',
+  onSettingsChange,
+  style,
+}: CapacityGoalCardProps = {}) {
   const {t} = useTranslation();
+  const isSetup = mode === 'setup';
   const {
     daysOpen,
     toggleDays,
@@ -86,10 +107,21 @@ export default function CapacityGoalCard() {
     weeklyLabel,
     handleCapacityChange,
     handleUpdateCapacity,
-  } = usePlanCapacity();
+    pagesPerDay,
+  } = usePlanCapacity({initialDaysOpen: isSetup});
+
+  const daysKey = Array.from(activeDays)
+    .sort((a, b) => a - b)
+    .join(',');
+  useEffect(() => {
+    onSettingsChange?.({
+      dailyCapacity: pagesPerDay,
+      revisionDays: daysKey.split(',').map(Number),
+    });
+  }, [onSettingsChange, pagesPerDay, daysKey]);
 
   return (
-    <Animated.View layout={LinearTransition} style={styles.goalCard}>
+    <Animated.View layout={LinearTransition} style={[styles.goalCard, style]}>
       <LinearGradient
         colors={['transparent', colors.primary, 'transparent']}
         locations={[0, 0.4, 1]}
@@ -138,43 +170,45 @@ export default function CapacityGoalCard() {
               </View>
             </Pressable>
           </View>
-          <Pressable
-            onPress={handleUpdateCapacity}
-            disabled={isSaving}
-            accessibilityState={{busy: isSaving, disabled: isSaving}}
-            style={[
-              styles.updateButton,
-              justSaved && styles.updateButtonSaved,
-              isSaving && styles.updateButtonBusy,
-            ]}>
-            {justSaved ? (
-              <Typography
-                variant="caption"
-                family="cairo"
-                weight="bold"
-                style={[styles.updateButtonTextSaved, {fontSize: 11}]}>
-                {t('plan.updated')}
-              </Typography>
-            ) : (
-              <LinearGradient
-                colors={[colors.primaryHighlight, colors.primary]}
-                start={{x: 0, y: 0}}
-                end={{x: 1, y: 1}}
-                style={styles.updateButtonGradient}>
-                {isSaving ? (
-                  <ActivityIndicator size="small" color={colors.background} />
-                ) : (
-                  <Typography
-                    variant="caption"
-                    family="cairo"
-                    weight="bold"
-                    style={[styles.updateButtonText, {fontSize: 11}]}>
-                    {t('plan.updateCapacity')}
-                  </Typography>
-                )}
-              </LinearGradient>
-            )}
-          </Pressable>
+          {isSetup ? null : (
+            <Pressable
+              onPress={handleUpdateCapacity}
+              disabled={isSaving}
+              accessibilityState={{busy: isSaving, disabled: isSaving}}
+              style={[
+                styles.updateButton,
+                justSaved && styles.updateButtonSaved,
+                isSaving && styles.updateButtonBusy,
+              ]}>
+              {justSaved ? (
+                <Typography
+                  variant="caption"
+                  family="cairo"
+                  weight="bold"
+                  style={[styles.updateButtonTextSaved, {fontSize: 11}]}>
+                  {t('plan.updated')}
+                </Typography>
+              ) : (
+                <LinearGradient
+                  colors={[colors.primaryHighlight, colors.primary]}
+                  start={{x: 0, y: 0}}
+                  end={{x: 1, y: 1}}
+                  style={styles.updateButtonGradient}>
+                  {isSaving ? (
+                    <ActivityIndicator size="small" color={colors.background} />
+                  ) : (
+                    <Typography
+                      variant="caption"
+                      family="cairo"
+                      weight="bold"
+                      style={[styles.updateButtonText, {fontSize: 11}]}>
+                      {t('plan.updateCapacity')}
+                    </Typography>
+                  )}
+                </LinearGradient>
+              )}
+            </Pressable>
+          )}
         </View>
 
         {daysOpen ? (
@@ -239,7 +273,9 @@ export default function CapacityGoalCard() {
           </Animated.View>
         ) : null}
 
-        <ErrorBanner message={error} onDismiss={dismissError} />
+        {isSetup ? null : (
+          <ErrorBanner message={error} onDismiss={dismissError} />
+        )}
       </View>
     </Animated.View>
   );

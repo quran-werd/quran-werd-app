@@ -17,7 +17,9 @@ export const DEFAULT_CAPACITY = 20;
  * say which weekdays the user revises; they never change the page count
  * (2 pages + 3 days = 2 pages on each of those 3 days).
  */
-export function usePlanCapacity() {
+export function usePlanCapacity({
+  initialDaysOpen = false,
+}: {initialDaysOpen?: boolean} = {}) {
   const dispatch = useAppDispatch();
   const plan = useAppSelector(selectRevisionPlan);
   const error = useAppSelector(selectRevisionPlanSaveError);
@@ -25,7 +27,7 @@ export function usePlanCapacity() {
 
   const [capacity, setCapacity] = useState(String(DEFAULT_CAPACITY));
   const [justSaved, setJustSaved] = useState(false);
-  const [daysOpen, setDaysOpen] = useState(false);
+  const [daysOpen, setDaysOpen] = useState(initialDaysOpen);
   const [activeDays, setActiveDays] = useState<Set<number>>(
     () => new Set(normalizeRevisionDays(plan?.revisionDays)),
   );
@@ -115,6 +117,7 @@ export function usePlanCapacity() {
     activeDays,
     toggleDay,
     displayValue,
+    pagesPerDay,
     justSaved,
     error,
     isSaving,

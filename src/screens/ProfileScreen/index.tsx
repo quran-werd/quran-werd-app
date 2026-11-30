@@ -3,7 +3,6 @@ import {
   View,
   StyleSheet,
   ScrollView,
-  TextInput,
   Pressable,
   I18nManager,
   KeyboardAvoidingView,
@@ -23,18 +22,16 @@ import Divider from '../SettingsScreen/components/Divider';
 import {colors} from '../../styles/colors';
 import {radius} from '../../styles/radius';
 import {spacing} from '../../styles/spacing';
-import {fontFamilies} from '../../styles/typography';
 import {useAppDispatch, useAppSelector} from '../../store/hooks';
 import {selectUser} from '../../features/Auth/authSlice';
 import {updateUserName} from '../../features/Auth/authAction';
 import {
-  MAX_NAME_PART_LENGTH,
   type NameParts,
   cleanNamePart,
   namePartsFromUser,
   sameNameParts,
 } from '../../utils/userName.utils';
-import LineageWheel, {WHEEL_ITEM_HEIGHT} from './components/LineageWheel';
+import NameFields from './components/NameFields';
 
 // Points "back": left in LTR, right in RTL.
 function BackIcon() {
@@ -127,41 +124,12 @@ export default function ProfileScreen() {
             <Typography family="cairo" style={styles.fieldLabel}>
               {t('profile.nameLabel')}
             </Typography>
-            {/* Reads in order: first name, بن/بنت, father's name. */}
-            <View style={styles.nameRow}>
-              <TextInput
-                value={parts.firstName}
-                onChangeText={value => update({firstName: value})}
-                placeholder={t('profile.firstNamePlaceholder')}
-                placeholderTextColor={colors.mutedForeground}
-                maxLength={MAX_NAME_PART_LENGTH}
-                autoCapitalize="words"
-                returnKeyType="next"
-                editable={!saving}
-                selectionColor={colors.primary}
-                accessibilityLabel={t('profile.firstNamePlaceholder')}
-                style={[styles.input, styles.nameInput]}
-              />
-              <LineageWheel
-                value={parts.lineage}
-                onChange={lineage => update({lineage})}
-                disabled={saving}
-              />
-              <TextInput
-                value={parts.fatherName}
-                onChangeText={value => update({fatherName: value})}
-                placeholder={t('profile.fatherNamePlaceholder')}
-                placeholderTextColor={colors.mutedForeground}
-                maxLength={MAX_NAME_PART_LENGTH}
-                autoCapitalize="words"
-                returnKeyType="done"
-                onSubmitEditing={handleSave}
-                editable={!saving}
-                selectionColor={colors.primary}
-                accessibilityLabel={t('profile.fatherNamePlaceholder')}
-                style={[styles.input, styles.nameInput]}
-              />
-            </View>
+            <NameFields
+              parts={parts}
+              onChange={update}
+              disabled={saving}
+              onSubmit={handleSave}
+            />
           </View>
           <Divider />
           <View style={styles.field}>
@@ -251,31 +219,6 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 12,
     color: colors.mutedForeground,
-  },
-  input: {
-    fontFamily: fontFamilies.cairo.semibold,
-    fontSize: 16,
-    color: colors.foreground,
-    paddingVertical: spacing[6],
-    paddingHorizontal: spacing[12],
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.goldBorderStrong,
-    backgroundColor: colors.insetSubCard,
-    textAlign: I18nManager.isRTL ? 'right' : 'left',
-  },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[8],
-    marginTop: spacing[4],
-  },
-  nameInput: {
-    flex: 1,
-    minWidth: 0,
-    height: WHEEL_ITEM_HEIGHT,
-    paddingVertical: 0,
-    textAlign: 'center',
   },
   email: {
     fontSize: 14,

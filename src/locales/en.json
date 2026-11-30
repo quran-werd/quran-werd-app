@@ -278,6 +278,37 @@
       "other": "{{n}} days"
     }
   },
+  "onboarding": {
+    "stepOf": "Step {{current}} of {{total}}",
+    "back": "Back",
+    "next": "Next",
+    "continue": "Continue",
+    "steps": {
+      "name": "Name",
+      "memorizations": "Memorized",
+      "plan": "Revision plan"
+    },
+    "checking": "Setting up your account…",
+    "name": {
+      "title": "Let's start with your name",
+      "subtitle": "So we can greet you by name in your daily werd",
+      "hint": "Father's name is optional. You can change your name later in Settings"
+    },
+    "memorizations": {
+      "title": "What have you memorized?",
+      "subtitle": "Select the verses you know from the mushaf pages. You can add several passages",
+      "add": "Add from the mushaf",
+      "addMore": "Add more from the mushaf",
+      "empty": "You haven't added anything yet",
+      "skip": "I haven't started memorizing yet"
+    },
+    "plan": {
+      "title": "Revision plan",
+      "subtitle": "How many pages a day, and on which weekdays? You can change this later on the Plan screen",
+      "create": "Create plan",
+      "capacityRequired": "Enter a page count above zero"
+    }
+  },
   "errors": {
     "timeoutHint": "The service is taking a moment to start. Please try again shortly.",
     "networkHint": "Check your internet connection and try again.",
