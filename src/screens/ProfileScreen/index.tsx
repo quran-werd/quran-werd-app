@@ -28,13 +28,10 @@ import {selectUser} from '../../features/Auth/authSlice';
 import {updateUserName} from '../../features/Auth/authAction';
 import {
   MAX_NAME_PART_LENGTH,
-  type Lineage,
   type NameParts,
   cleanNamePart,
-  composeName,
   namePartsFromUser,
   sameNameParts,
-  withNameDirection,
 } from '../../utils/userName.utils';
 import LineageWheel, {WHEEL_ITEM_HEIGHT} from './components/LineageWheel';
 
@@ -59,7 +56,7 @@ function BackIcon() {
 }
 
 export default function ProfileScreen() {
-  const {t, i18n} = useTranslation();
+  const {t} = useTranslation();
   const navigation = useNavigation();
   const dispatch = useAppDispatch();
   const insets = useSafeAreaInsets();
@@ -70,11 +67,6 @@ export default function ProfileScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const firstName = cleanNamePart(parts.firstName);
-  const lineageWord = (lineage: Lineage) => t(`profile.lineage.${lineage}`);
-  const preview = withNameDirection(
-    composeName(parts, lineageWord),
-    i18n.dir() === 'rtl',
-  );
   // A user who never saved the parts (legacy `name` only) can save the
   // prefilled parts as they are.
   const unchanged =
@@ -175,13 +167,6 @@ export default function ProfileScreen() {
                 style={[styles.input, styles.nameInput]}
               />
             </View>
-            <Typography
-              family="amiriBold"
-              color="primary"
-              align="center"
-              style={styles.namePreview}>
-              {preview || ' '}
-            </Typography>
           </View>
           <Divider />
           <View style={styles.field}>
@@ -300,11 +285,6 @@ const styles = StyleSheet.create({
     height: WHEEL_ITEM_HEIGHT,
     paddingVertical: 0,
     textAlign: 'center',
-  },
-  namePreview: {
-    fontSize: 18,
-    lineHeight: 30,
-    marginTop: spacing[2],
   },
   email: {
     fontSize: 14,
