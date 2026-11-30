@@ -16,6 +16,7 @@ import {
 import ErrorBanner from '../../components/shared/ErrorBanner';
 import GreetingHeader from './components/GreetingHeader';
 import TodayWerdCard from './components/TodayWerdCard';
+import NameSheet from './components/NameSheet';
 
 export default function HomeScreen() {
   const {t} = useTranslation();
@@ -73,6 +74,7 @@ export default function HomeScreen() {
           <TodayWerdCard loading={initializing || (loading && !current)} />
         )}
       </ScrollView>
+      <NameSheet />
     </View>
   );
 }

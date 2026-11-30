@@ -1,5 +1,12 @@
-import React from 'react';
-import {Modal, Pressable, View, StyleSheet} from 'react-native';
+import React, {useEffect, useState} from 'react';
+import {
+  Keyboard,
+  Modal,
+  Platform,
+  Pressable,
+  View,
+  StyleSheet,
+} from 'react-native';
 import {BlurView} from 'expo-blur';
 import {colors} from '../../../styles/colors';
 import {radius} from '../../../styles/radius';
@@ -10,6 +17,31 @@ interface BottomSheetProps {
   onClose: () => void;
   title?: string;
   children: React.ReactNode;
+  /**
+   * Keep the sheet above the on-screen keyboard (for sheets with text
+   * fields). Android already resizes the modal's window for the keyboard
+   * (checked on the emulator), so only iOS needs the sheet lifted.
+   */
+  avoidKeyboard?: boolean;
+}
+
+function useIosKeyboardHeight(enabled: boolean): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (!enabled || Platform.OS !== 'ios') {
+      setHeight(0);
+      return;
+    }
+    const show = Keyboard.addListener('keyboardWillShow', e =>
+      setHeight(e.endCoordinates.height),
+    );
+    const hide = Keyboard.addListener('keyboardWillHide', () => setHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [enabled]);
+  return height;
 }
 
 // Generic bottom sheet primitive — see docs/design.md §2.11.
@@ -23,7 +55,9 @@ export default function BottomSheet({
   onClose,
   title,
   children,
+  avoidKeyboard = false,
 }: BottomSheetProps) {
+  const keyboardHeight = useIosKeyboardHeight(avoidKeyboard && visible);
   return (
     <Modal
       visible={visible}
@@ -35,7 +69,8 @@ export default function BottomSheet({
           <View style={styles.backdropTint} />
         </BlurView>
       </Pressable>
-      <View style={styles.sheet}>
+      <View
+        style={[styles.sheet, keyboardHeight > 0 && {bottom: keyboardHeight}]}>
         <View style={styles.handle} />
         {title ? (
           <Typography family="amiriBold" style={styles.title} align="center">
