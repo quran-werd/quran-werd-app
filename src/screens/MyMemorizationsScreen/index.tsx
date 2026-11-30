@@ -7,7 +7,14 @@ import Svg, {Path} from 'react-native-svg';
 import {LinearGradient} from 'expo-linear-gradient';
 import ScreenGlow from '../../components/shared/icons/ScreenGlow';
 import {useAppSelector, useAppDispatch} from '../../store/hooks';
-import {selectMemorizationRanges} from '../../features/Memorization/memorizationSlice';
+import {
+  clearDeleteError,
+  selectMemorizationDeleteError,
+  selectMemorizationError,
+  selectMemorizationLoading,
+  selectMemorizationDeleting,
+  selectMemorizationRanges,
+} from '../../features/Memorization/memorizationSlice';
 import {colors} from '../../styles/colors';
 import {radius} from '../../styles/radius';
 import {spacing} from '../../styles/spacing';
@@ -22,6 +29,7 @@ import {MemorizationVerseRange} from '../../types/memorization.types';
 import {computeMemorizationTotals} from '../../utils/helpers.utils';
 import {formatCount} from '../../utils/count.utils';
 import LoadingState from './components/LoadingState';
+import ErrorBanner from '../../components/shared/ErrorBanner';
 
 function PlusIcon() {
   return (
@@ -58,6 +66,10 @@ function BookIcon() {
 
 export default function MyMemorizationsScreen() {
   const ranges = useAppSelector(selectMemorizationRanges);
+  const isDeleting = useAppSelector(selectMemorizationDeleting);
+  const deleteError = useAppSelector(selectMemorizationDeleteError);
+  const loadError = useAppSelector(selectMemorizationError);
+  const isLoading = useAppSelector(selectMemorizationLoading);
   const dispatch = useAppDispatch();
   const {t} = useTranslation();
   const navigation = useNavigation<any>();
@@ -68,8 +80,18 @@ export default function MyMemorizationsScreen() {
     dispatch(fetchMemorizations()).finally(() => setInitializing(false));
   }, [dispatch]);
 
-  const handleDeleteRange = (surah: number, range: MemorizationVerseRange) => {
-    dispatch(removeMemorizationRange({surah, from: range.from, to: range.to}));
+  const handleRetryLoad = () => {
+    dispatch(fetchMemorizations());
+  };
+
+  const handleDeleteRange = async (
+    surah: number,
+    range: MemorizationVerseRange,
+  ) => {
+    const result = await dispatch(
+      removeMemorizationRange({surah, from: range.from, to: range.to}),
+    );
+    return removeMemorizationRange.fulfilled.match(result);
   };
 
   const surahCount = Object.keys(ranges).length;
@@ -122,12 +144,34 @@ export default function MyMemorizationsScreen() {
 
       {initializing ? (
         <LoadingState />
+      ) : loadError && !hasRanges ? (
+        // Don't show the "no memorizations yet" empty state when the list
+        // simply failed to load.
+        <View style={styles.loadError}>
+          <ErrorBanner
+            message={loadError}
+            onRetry={handleRetryLoad}
+            retrying={isLoading}
+          />
+        </View>
       ) : hasRanges ? (
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollViewContent}
           showsVerticalScrollIndicator={false}>
-          <SurahDetailsList surahs={ranges} onDeleteRange={handleDeleteRange} />
+          <ErrorBanner
+            message={loadError}
+            onRetry={handleRetryLoad}
+            retrying={isLoading}
+            style={styles.inlineError}
+          />
+          <SurahDetailsList
+            surahs={ranges}
+            onDeleteRange={handleDeleteRange}
+            isDeleting={isDeleting}
+            deleteError={deleteError}
+            onClearDeleteError={() => dispatch(clearDeleteError())}
+          />
         </ScrollView>
       ) : (
         <View style={styles.empty}>
@@ -209,6 +253,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.goldBorderSubtle,
   },
   scrollView: {flex: 1},
+  loadError: {
+    paddingHorizontal: spacing[16],
+    paddingTop: spacing[24],
+  },
+  inlineError: {
+    marginBottom: spacing[16],
+  },
   scrollViewContent: {
     paddingHorizontal: spacing[16],
     paddingBottom: spacing[8],

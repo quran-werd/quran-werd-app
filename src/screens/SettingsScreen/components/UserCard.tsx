@@ -7,11 +7,16 @@ import type {RootStackParamList} from '../../../navigation';
 import {LinearGradient} from 'expo-linear-gradient';
 import Svg, {Path} from 'react-native-svg';
 import Typography from '../../../components/shared/Typography';
+import AvatarInitial from '../../../components/shared/AvatarInitial';
 import SettingsCard from './SettingsCard';
 import {colors} from '../../../styles/colors';
 import {radius} from '../../../styles/radius';
 import {spacing} from '../../../styles/spacing';
 import type {User} from '../../../services/auth.service';
+import {
+  displayUserName,
+  withNameDirection,
+} from '../../../utils/userName.utils';
 
 function ChevronLeftIcon() {
   return (
@@ -32,10 +37,14 @@ interface UserCardProps {
 }
 
 export default function UserCard({user}: UserCardProps) {
-  const {t} = useTranslation();
+  const {t, i18n} = useTranslation();
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const initial = user?.name?.trim()?.[0] ?? 'و';
+  const name = withNameDirection(
+    displayUserName(user, lineage => t(`profile.lineage.${lineage}`)),
+    i18n.dir() === 'rtl',
+  );
+  const initial = name.replace('\u200F', '').trim()[0] ?? 'و';
 
   return (
     <SettingsCard style={styles.userCard}>
@@ -47,17 +56,11 @@ export default function UserCard({user}: UserCardProps) {
           start={{x: 0, y: 0}}
           end={{x: 1, y: 1}}
           style={styles.avatar}>
-          <Typography
-            family="cairo"
-            weight="bold"
-            color="primary"
-            variant="subtitle">
-            {initial}
-          </Typography>
+          <AvatarInitial letter={initial} fontSize={20} />
         </LinearGradient>
         <View style={styles.userTextWrap}>
           <Typography family="cairo" weight="bold" variant="body">
-            {user?.name}
+            {name}
           </Typography>
           <Typography family="cairo" color="muted" variant="caption">
             {t('settings.editProfile')}

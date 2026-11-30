@@ -7,6 +7,7 @@ interface WordProps {
   word: WordType;
   fontFamily: string;
   fontSize?: number;
+  lineHeight?: number;
   isHighlighted?: boolean;
   showSpaceBefore?: boolean;
 }
@@ -19,6 +20,7 @@ const Word: React.FC<WordProps> = ({
   word,
   fontFamily,
   fontSize,
+  lineHeight,
   isHighlighted = false,
   showSpaceBefore = false,
 }) => {
@@ -26,11 +28,15 @@ const Word: React.FC<WordProps> = ({
 
   return (
     <Text
+      // The page font is sized to fit the screen; the system font scale
+      // would break that fit.
+      allowFontScaling={false}
       style={[
         styles.text,
         {
           fontFamily,
           fontSize,
+          lineHeight,
         },
         isHighlighted && styles.wordHighlighted,
       ]}>

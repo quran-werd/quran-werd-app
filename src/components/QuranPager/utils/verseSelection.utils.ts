@@ -96,6 +96,19 @@ export function getVerseTextFromWords(words: Word[]): string {
 }
 
 /**
+ * Range-card preview text: actual words only, without the end-of-ayah marker.
+ * Quran CDN marks the ayah number as a word with charTypeName "end"
+ * (textUthmani is typically the Arabic-Indic digits, e.g. "٣٧"). The card
+ * already shows that number in a badge, so including it would duplicate it.
+ * Leave getVerseTextFromWords unchanged — the pager and mushaf store use it.
+ */
+export function getVersePreviewTextFromWords(words: Word[]): string {
+  return getVerseTextFromWords(
+    words.filter(word => word && word.charTypeName === 'word'),
+  );
+}
+
+/**
  * Calculate statistics for a verse range
  * Only counts actual words (filters out markers like 'end', 'pause', etc.)
  */

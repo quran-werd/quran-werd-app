@@ -31,8 +31,8 @@ jest.mock('expo-file-system', () => ({
   readAsStringAsync: jest.fn(
     async (uri: string) => mockFiles.get(uri)?.head ?? '',
   ),
-  writeAsStringAsync: jest.fn(async (uri: string) => {
-    mockFiles.set(uri, {size: 10, head: ''});
+  writeAsStringAsync: jest.fn(async (uri: string, contents?: string) => {
+    mockFiles.set(uri, {size: contents?.length ?? 10, head: contents ?? ''});
   }),
   deleteAsync: jest.fn(async (uri: string) => {
     mockFiles.delete(uri);
@@ -67,6 +67,7 @@ import * as FileSystem from 'expo-file-system';
 import * as Font from 'expo-font';
 
 type Store = typeof import('../src/services/qcfFonts/qcfFontStore');
+let areQcfFontsCached: Store['areQcfFontsCached'];
 let downloadAllPageFonts: Store['downloadAllPageFonts'];
 let ensurePageFontLoaded: Store['ensurePageFontLoaded'];
 let getQcfFontFamily: Store['getQcfFontFamily'];
@@ -82,6 +83,7 @@ beforeEach(() => {
   // Fresh module state (in-memory registries) for every test.
   jest.isolateModules(() => {
     ({
+      areQcfFontsCached,
       downloadAllPageFonts,
       ensurePageFontLoaded,
       getQcfFontFamily,
@@ -163,6 +165,30 @@ describe('qcfFontStore', () => {
     (FileSystem.downloadAsync as jest.Mock).mockClear();
     await downloadAllPageFonts();
     expect(FileSystem.downloadAsync).not.toHaveBeenCalled();
+  });
+
+  it('areQcfFontsCached is false until a valid completion marker exists', async () => {
+    expect(await areQcfFontsCached()).toBe(false);
+    mockFiles.set('file:///docs/qcf-fonts/v1/complete.json', {
+      size: 20,
+      head: '{not-json',
+    });
+    expect(await areQcfFontsCached()).toBe(false);
+    mockFiles.set('file:///docs/qcf-fonts/v1/complete.json', {
+      size: 40,
+      head: JSON.stringify({version: 'v0', count: 604}),
+    });
+    expect(await areQcfFontsCached()).toBe(false);
+    mockFiles.set('file:///docs/qcf-fonts/v1/complete.json', {
+      size: 40,
+      head: JSON.stringify({version: 'v1', count: 603}),
+    });
+    expect(await areQcfFontsCached()).toBe(false);
+    mockFiles.set('file:///docs/qcf-fonts/v1/complete.json', {
+      size: 40,
+      head: JSON.stringify({version: 'v1', count: 604}),
+    });
+    expect(await areQcfFontsCached()).toBe(true);
   });
 
   it('bulk download stops early and throws when offline', async () => {

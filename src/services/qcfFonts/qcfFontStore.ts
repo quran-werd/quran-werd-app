@@ -218,6 +218,25 @@ export interface QcfFontsDownloadProgress {
   totalFonts: number;
 }
 
+/**
+ * Fast cache check: true when this font version was fully downloaded
+ * (complete.json exists and matches QCF_FONTS_VERSION). A version bump
+ * changes the cache directory, so this naturally returns false.
+ */
+export const areQcfFontsCached = async (): Promise<boolean> => {
+  const marker = await FileSystem.getInfoAsync(COMPLETE_MARKER);
+  if (!marker.exists || marker.isDirectory) {
+    return false;
+  }
+  try {
+    const raw = await FileSystem.readAsStringAsync(COMPLETE_MARKER);
+    const data = JSON.parse(raw) as {version?: string; count?: number};
+    return data.version === QCF_FONTS_VERSION && data.count === QCF_TOTAL_PAGES;
+  } catch {
+    return false;
+  }
+};
+
 /** Pages not yet on disk, so callers can skip work and report resume progress. */
 export const listMissingPageFonts = async (): Promise<number[]> => {
   await ensureFontsDir();
@@ -243,8 +262,7 @@ export const listMissingPageFonts = async (): Promise<number[]> => {
 export const downloadAllPageFonts = async (
   onProgress?: (progress: QcfFontsDownloadProgress) => void,
 ): Promise<void> => {
-  const marker = await FileSystem.getInfoAsync(COMPLETE_MARKER);
-  if (marker.exists) {
+  if (await areQcfFontsCached()) {
     onProgress?.({
       fontsCompleted: QCF_TOTAL_PAGES,
       totalFonts: QCF_TOTAL_PAGES,

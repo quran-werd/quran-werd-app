@@ -25,6 +25,8 @@ interface LineProps {
   lineNumber: number;
   fontFamily: string;
   fontSize?: number;
+  /** Fixed line box height; each line is exactly this tall. */
+  lineHeight?: number;
   isHighlighted?: boolean;
   highlightedWordIds?: Set<number>;
   highlightedLineKeys?: Set<string>;
@@ -46,6 +48,7 @@ const Line: React.FC<LineProps> = ({
   lineNumber: _lineNumber,
   fontFamily,
   fontSize,
+  lineHeight,
   isHighlighted = false,
   highlightedWordIds,
   highlightedLineKeys,
@@ -197,7 +200,8 @@ const Line: React.FC<LineProps> = ({
       )}
       {selectionMode ? (
         // In selection mode: render verses separately, each clickable
-        <View style={styles.container}>
+        <View
+          style={[styles.container, lineHeight ? {height: lineHeight} : null]}>
           <View style={styles.wordsContainer}>
             {Object.entries(wordsByVerse).map(
               ([verseKey, verseWords], verseIndex) => {
@@ -213,6 +217,8 @@ const Line: React.FC<LineProps> = ({
                     onPress={() => handleVersePress(verseKey)}
                     style={[
                       styles.verseContainer,
+                      // The fixed line height replaces the 1dp vertical padding.
+                      lineHeight ? styles.verseContainerFixedHeight : null,
                       verseSelected && styles.verseHighlighted,
                       versePending && styles.versePending,
                       versePending &&
@@ -229,6 +235,7 @@ const Line: React.FC<LineProps> = ({
                           word={word}
                           fontFamily={fontFamily}
                           fontSize={fontSize}
+                          lineHeight={lineHeight}
                           isHighlighted={shouldHighlight}
                           // One normal space between words and between verses
                           // (verse boxes have no side padding), except before
@@ -249,6 +256,7 @@ const Line: React.FC<LineProps> = ({
           onPress={handleLinePress}
           style={[
             styles.container,
+            lineHeight ? {height: lineHeight} : null,
             isLineHighlighted && styles.lineHighlighted,
           ]}>
           <View style={styles.wordsContainer}>
@@ -261,6 +269,7 @@ const Line: React.FC<LineProps> = ({
                   word={word}
                   fontFamily={fontFamily}
                   fontSize={fontSize}
+                  lineHeight={lineHeight}
                   isHighlighted={shouldHighlight}
                   showSpaceBefore={index > 0}
                 />
@@ -320,6 +329,7 @@ const arePropsEqual = (prevProps: LineProps, nextProps: LineProps): boolean => {
     prevProps.words.length === nextProps.words.length &&
     prevProps.fontFamily === nextProps.fontFamily &&
     prevProps.fontSize === nextProps.fontSize &&
+    prevProps.lineHeight === nextProps.lineHeight &&
     prevProps.isHighlighted === nextProps.isHighlighted &&
     prevProps.selectionMode === nextProps.selectionMode &&
     wordIdsEqual &&
@@ -345,6 +355,9 @@ const styles = StyleSheet.create({
     // otherwise separated by a normal word space.
     paddingHorizontal: 1,
     borderRadius: 4,
+  },
+  verseContainerFixedHeight: {
+    paddingVertical: 0,
   },
   verseHighlighted: {
     backgroundColor: colors.rangeHighlight,

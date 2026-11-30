@@ -6,6 +6,7 @@ import {useNavigation, useRoute} from '@react-navigation/native';
 import Animated, {useAnimatedStyle, withTiming} from 'react-native-reanimated';
 import QuranPager from '../../components/QuranPager';
 import Button from '../../components/shared/Button';
+import ErrorBanner from '../../components/shared/ErrorBanner';
 import {colors} from '../../styles/colors';
 import {useAppDispatch, useAppSelector} from '../../store/hooks';
 import {
@@ -13,7 +14,11 @@ import {
   fetchCurrentWerd,
 } from '../../features/RevisionSession/revisionSessionAction';
 import {
+  clearCompleteError,
+  selectRevisionSessionCompleteError,
+  selectRevisionSessionCompleting,
   selectRevisionSessionCurrent,
+  selectRevisionSessionError,
   selectRevisionSessionLoading,
 } from '../../features/RevisionSession/revisionSessionSlice';
 import {getPageForVerse} from '../../content';
@@ -30,6 +35,9 @@ export default function RevisionScreen() {
   const dispatch = useAppDispatch();
   const current = useAppSelector(selectRevisionSessionCurrent);
   const loading = useAppSelector(selectRevisionSessionLoading);
+  const loadError = useAppSelector(selectRevisionSessionError);
+  const completing = useAppSelector(selectRevisionSessionCompleting);
+  const completeError = useAppSelector(selectRevisionSessionCompleteError);
   const [currentPage, setCurrentPage] = useState<number | null>(null);
   const insets = useSafeAreaInsets();
 
@@ -80,19 +88,37 @@ export default function RevisionScreen() {
   const actionsWrapperHeight =
     ESTIMATED_BUTTON_HEIGHT + ACTIONS_VERTICAL_PADDING * 2 + insets.bottom;
 
+  // Clear a stale failure from a previous session when this screen opens.
+  useEffect(() => {
+    dispatch(clearCompleteError());
+  }, [dispatch]);
+
   const handleComplete = useCallback(async () => {
-    if (!werdId) {
+    if (!werdId || completing) {
       return;
     }
-    await dispatch(completeWerd(werdId)).unwrap();
-    await dispatch(fetchCurrentWerd()).unwrap();
+    const result = await dispatch(completeWerd(werdId));
+    if (!completeWerd.fulfilled.match(result)) {
+      // Stay here; the error banner above the button explains why.
+      return;
+    }
+    // The werd is saved; a failed refresh is shown (with retry) on Home.
+    await dispatch(fetchCurrentWerd());
     navigation.navigate('Home');
-  }, [dispatch, werdId, navigation]);
+  }, [dispatch, werdId, completing, navigation]);
 
   if (!werd || startPage === null) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        {loadError && !loading ? (
+          <ErrorBanner
+            message={loadError}
+            onRetry={() => dispatch(fetchCurrentWerd())}
+            style={styles.loadError}
+          />
+        ) : (
+          <ActivityIndicator size="large" color={colors.primary} />
+        )}
       </View>
     );
   }
@@ -114,10 +140,15 @@ export default function RevisionScreen() {
             {bottom: ACTIONS_VERTICAL_PADDING + insets.bottom},
             actionsAnimatedStyle,
           ]}>
+          <ErrorBanner
+            message={completeError}
+            onDismiss={() => dispatch(clearCompleteError())}
+            style={styles.completeError}
+          />
           <Button
             title={t('revision.complete')}
             onPress={handleComplete}
-            loading={loading}
+            loading={completing}
             disabled={!hasReachedWard}
             fullWidth
           />
@@ -142,5 +173,13 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 12,
     right: 12,
+  },
+  loadError: {
+    alignSelf: 'stretch',
+    marginHorizontal: 16,
+  },
+  completeError: {
+    marginBottom: 8,
+    backgroundColor: colors.elevatedCard,
   },
 });

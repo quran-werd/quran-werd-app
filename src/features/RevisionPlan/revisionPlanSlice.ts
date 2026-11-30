@@ -9,18 +9,30 @@ import {
 
 const initialState: {
   plan: RevisionPlan | null;
+  /** GET /revision-plan in flight. */
   isLoading: boolean;
+  /** Load failure. */
   error: string | null;
+  /** generate / capacity update in flight. */
+  isSaving: boolean;
+  /** generate / capacity update failure (kept apart from load errors). */
+  saveError: string | null;
 } = {
   plan: null,
   isLoading: false,
   error: null,
+  isSaving: false,
+  saveError: null,
 };
 
 export const revisionPlanSlice = createSlice({
   name: 'revisionPlan',
   initialState,
-  reducers: {},
+  reducers: {
+    clearPlanSaveError: state => {
+      state.saveError = null;
+    },
+  },
   extraReducers: builder => {
     const setPlan = (
       state: typeof initialState,
@@ -44,26 +56,32 @@ export const revisionPlanSlice = createSlice({
         state.error = action.payload as string;
       })
       .addCase(generatePlan.pending, state => {
-        state.isLoading = true;
-        state.error = null;
+        state.isSaving = true;
+        state.saveError = null;
       })
       .addCase(generatePlan.fulfilled, (state, action) => {
-        setPlan(state, action.payload);
-      })
-      .addCase(generatePlan.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.payload as string;
-      })
-      .addCase(updateCapacity.pending, state => {
-        state.isLoading = true;
+        state.isSaving = false;
+        state.saveError = null;
+        state.plan = action.payload;
         state.error = null;
       })
+      .addCase(generatePlan.rejected, (state, action) => {
+        state.isSaving = false;
+        state.saveError = action.payload as string;
+      })
+      .addCase(updateCapacity.pending, state => {
+        state.isSaving = true;
+        state.saveError = null;
+      })
       .addCase(updateCapacity.fulfilled, (state, action) => {
-        setPlan(state, action.payload);
+        state.isSaving = false;
+        state.saveError = null;
+        state.plan = action.payload;
+        state.error = null;
       })
       .addCase(updateCapacity.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.payload as string;
+        state.isSaving = false;
+        state.saveError = action.payload as string;
       });
   },
 });
@@ -73,5 +91,11 @@ export const selectRevisionPlanLoading = (state: RootState) =>
   state.revisionPlan.isLoading;
 export const selectRevisionPlanError = (state: RootState) =>
   state.revisionPlan.error;
+export const selectRevisionPlanSaving = (state: RootState) =>
+  state.revisionPlan.isSaving;
+export const selectRevisionPlanSaveError = (state: RootState) =>
+  state.revisionPlan.saveError;
+
+export const {clearPlanSaveError} = revisionPlanSlice.actions;
 
 export default revisionPlanSlice.reducer;

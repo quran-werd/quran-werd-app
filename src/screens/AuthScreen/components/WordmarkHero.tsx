@@ -61,7 +61,7 @@ export default function WordmarkHero() {
           .withInitialValues({transform: [{translateY: 12}]})}>
         <Typography
           variant="heading"
-          family="amiriBold"
+          family="reemKufiBold"
           align="center"
           style={styles.appName}>
           {t('auth.appName')}
@@ -111,9 +111,11 @@ const styles = StyleSheet.create({
   },
   appName: {
     fontSize: 42,
-    lineHeight: getLineHeight(42, 'amiriBold'),
+    lineHeight: getLineHeight(42, 'reemKufiBold'),
     letterSpacing: 0.01 * 42,
-    marginBottom: 6,
+    // Reem Kufi's kasra sits ~1px above the line box bottom; 10px keeps about
+    // 11px of clear space above the gold underline (14px / ~15px on splash).
+    marginBottom: 10,
   },
   underline: {
     width: 40,

@@ -1,5 +1,11 @@
 import React from 'react';
-import {View, StyleSheet, TextInput, Pressable} from 'react-native';
+import {
+  View,
+  StyleSheet,
+  TextInput,
+  Pressable,
+  ActivityIndicator,
+} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {LinearGradient} from 'expo-linear-gradient';
 import Svg, {Line, Circle} from 'react-native-svg';
@@ -9,13 +15,24 @@ import Animated, {
   LinearTransition,
 } from 'react-native-reanimated';
 import Typography from '../../../components/shared/Typography';
+import ErrorBanner from '../../../components/shared/ErrorBanner';
 import {colors} from '../../../styles/colors';
 import {radius} from '../../../styles/radius';
 import {spacing} from '../../../styles/spacing';
 import {usePlanCapacity} from '../hooks/usePlanCapacity';
 import {toArabicNumerals} from '../../../content';
+import {cairoOpticalOffsetY} from '../../../utils/cairoOptical.utils';
 
 const DAY_INDEXES = [6, 0, 1, 2, 3, 4, 5]; // Sat..Fri, matching س ح ن ث ر خ ج
+
+// The «٧ صفحة / أسبوع» label and the day letters are centred by their Cairo
+// line boxes, which sit the visible Arabic letters ~1-2dp low next to the
+// round day buttons. Shift both so the letters' visual middle is on centre.
+const PER_DAY_LABEL_SIZE = 9;
+const DAY_LETTER_SIZE = 10;
+const DAY_TEXT_LINE_HEIGHT = 20;
+// The capacity field and the «تحديث الخطة» button share one height.
+const FIELD_HEIGHT = 50;
 
 function FilterIcon({color}: {color: string}) {
   return (
@@ -57,14 +74,16 @@ function FilterIcon({color}: {color: string}) {
 export default function CapacityGoalCard() {
   const {t} = useTranslation();
   const {
-    mode,
-    toggleMode,
+    daysOpen,
+    toggleDays,
     activeDays,
     toggleDay,
     displayValue,
     justSaved,
     error,
-    perDayLabel,
+    isSaving,
+    dismissError,
+    weeklyLabel,
     handleCapacityChange,
     handleUpdateCapacity,
   } = usePlanCapacity();
@@ -84,12 +103,14 @@ export default function CapacityGoalCard() {
             style={[
               styles.capacityInputWrap,
               {
-                borderColor:
-                  mode === 'weekly'
-                    ? 'rgba(196,154,60,0.35)'
-                    : 'rgba(196,154,60,0.2)',
+                borderColor: daysOpen
+                  ? 'rgba(196,154,60,0.35)'
+                  : 'rgba(196,154,60,0.2)',
               },
             ]}>
+            {/* One field: the number, its unit, then (after a thin divider)
+                the days toggle icon at the field's end. Tapping the unit or
+                the icon toggles the day picker, as the old pill did. */}
             <TextInput
               style={styles.capacityInput}
               value={toArabicNumerals(displayValue)}
@@ -97,34 +118,34 @@ export default function CapacityGoalCard() {
               keyboardType="number-pad"
             />
             <Pressable
-              onPress={toggleMode}
-              style={[
-                styles.modeToggle,
-                mode === 'weekly'
-                  ? styles.modeToggleWeekly
-                  : styles.modeToggleDaily,
-              ]}>
-              <Typography
-                family="cairo"
-                style={{
-                  fontSize: 12,
-                  color:
-                    mode === 'weekly' ? colors.primary : colors.mutedForeground,
-                }}>
-                {mode === 'daily' ? t('plan.modeDaily') : t('plan.modeWeekly')}
+              onPress={toggleDays}
+              accessibilityRole="button"
+              accessibilityState={{expanded: daysOpen}}
+              style={styles.fieldToggle}>
+              <Typography family="cairo" style={styles.unitLabel}>
+                {t('plan.modeDaily')}
               </Typography>
-              <FilterIcon
-                color={
-                  mode === 'weekly' ? colors.primary : colors.mutedForeground
-                }
-              />
+              <View style={styles.fieldSpacer} />
+              <View style={styles.fieldDivider} />
+              <View
+                style={[
+                  styles.fieldIconCell,
+                  daysOpen && styles.fieldIconCellActive,
+                ]}>
+                <FilterIcon
+                  color={daysOpen ? colors.primary : 'rgba(196,154,60,0.75)'}
+                />
+              </View>
             </Pressable>
           </View>
           <Pressable
             onPress={handleUpdateCapacity}
+            disabled={isSaving}
+            accessibilityState={{busy: isSaving, disabled: isSaving}}
             style={[
               styles.updateButton,
               justSaved && styles.updateButtonSaved,
+              isSaving && styles.updateButtonBusy,
             ]}>
             {justSaved ? (
               <Typography
@@ -140,19 +161,23 @@ export default function CapacityGoalCard() {
                 start={{x: 0, y: 0}}
                 end={{x: 1, y: 1}}
                 style={styles.updateButtonGradient}>
-                <Typography
-                  variant="caption"
-                  family="cairo"
-                  weight="bold"
-                  style={[styles.updateButtonText, {fontSize: 11}]}>
-                  {t('plan.updateCapacity')}
-                </Typography>
+                {isSaving ? (
+                  <ActivityIndicator size="small" color={colors.background} />
+                ) : (
+                  <Typography
+                    variant="caption"
+                    family="cairo"
+                    weight="bold"
+                    style={[styles.updateButtonText, {fontSize: 11}]}>
+                    {t('plan.updateCapacity')}
+                  </Typography>
+                )}
               </LinearGradient>
             )}
           </Pressable>
         </View>
 
-        {mode === 'weekly' ? (
+        {daysOpen ? (
           <Animated.View
             entering={FadeIn.duration(250)}
             exiting={FadeOut.duration(250)}
@@ -169,7 +194,7 @@ export default function CapacityGoalCard() {
                 family="cairo"
                 weight="bold"
                 style={styles.perDayLabel}>
-                {perDayLabel} {t('plan.modeDaily')}
+                {t('plan.weeklyTotal', {pages: weeklyLabel})}
               </Typography>
               <View style={styles.dayButtonsRow}>
                 {DAY_INDEXES.map((dayIndex, i) => {
@@ -199,7 +224,7 @@ export default function CapacityGoalCard() {
                         family="cairo"
                         weight="bold"
                         style={{
-                          fontSize: 10,
+                          ...styles.dayLetter,
                           color: active
                             ? colors.background
                             : colors.mutedForeground,
@@ -214,11 +239,7 @@ export default function CapacityGoalCard() {
           </Animated.View>
         ) : null}
 
-        {error ? (
-          <Typography variant="caption" color="muted">
-            {error}
-          </Typography>
-        ) : null}
+        <ErrorBanner message={error} onDismiss={dismissError} />
       </View>
     </Animated.View>
   );
@@ -250,39 +271,53 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   capacityInputWrap: {
+    flex: 1,
+    height: FIELD_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing[8],
-    paddingVertical: spacing[12],
-    paddingHorizontal: spacing[10],
+    paddingStart: spacing[12],
     borderRadius: radius.xxs,
     backgroundColor: 'rgba(8,14,24,0.7)',
     borderWidth: 1,
+    overflow: 'hidden',
   },
   capacityInput: {
-    width: 36,
-    fontSize: 14,
+    minWidth: 22,
+    height: '100%',
+    fontSize: 17,
     fontWeight: '700',
     color: colors.foreground,
     textAlign: 'center',
     padding: 0,
   },
-  modeToggle: {
+  fieldToggle: {
+    flex: 1,
+    height: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingVertical: spacing[4],
-    paddingHorizontal: spacing[8],
-    borderRadius: 7,
-    borderWidth: 1,
   },
-  modeToggleDaily: {
-    backgroundColor: colors.mutedTintFaint,
-    borderColor: 'rgba(138,154,184,0.2)',
+  unitLabel: {
+    fontSize: 12,
+    lineHeight: 20,
+    marginStart: spacing[8],
+    color: colors.mutedForeground,
   },
-  modeToggleWeekly: {
-    backgroundColor: 'rgba(196,154,60,0.12)',
-    borderColor: 'rgba(196,154,60,0.4)',
+  fieldSpacer: {
+    flex: 1,
+  },
+  fieldDivider: {
+    width: 1,
+    height: 26,
+    backgroundColor: 'rgba(196,154,60,0.2)',
+  },
+  fieldIconCell: {
+    width: 46,
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fieldIconCellActive: {
+    backgroundColor: 'rgba(196,154,60,0.1)',
   },
   updateButton: {
     borderRadius: radius.xxs,
@@ -295,9 +330,13 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   updateButtonGradient: {
-    paddingVertical: spacing[14] - 1,
-    paddingHorizontal: spacing[12],
+    height: FIELD_HEIGHT,
+    paddingHorizontal: spacing[14],
     alignItems: 'center',
+    justifyContent: 'center',
+  },
+  updateButtonBusy: {
+    opacity: 0.7,
   },
   updateButtonSaved: {
     // The base button's Android elevation/shadow shows through a translucent
@@ -307,9 +346,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(61,166,90,0.12)',
     borderWidth: 1,
     borderColor: 'rgba(61,166,90,0.35)',
-    paddingVertical: spacing[14] - 1,
-    paddingHorizontal: spacing[12],
+    height: FIELD_HEIGHT,
+    paddingHorizontal: spacing[14],
     alignItems: 'center',
+    justifyContent: 'center',
   },
   updateButtonText: {
     color: colors.background,
@@ -352,8 +392,26 @@ const styles = StyleSheet.create({
     borderColor: colors.mutedBorderSubtle,
   },
   perDayLabel: {
-    fontSize: 9,
+    fontSize: PER_DAY_LABEL_SIZE,
+    lineHeight: DAY_TEXT_LINE_HEIGHT,
     color: colors.primary,
     flexShrink: 0,
+    transform: [
+      {
+        translateY: cairoOpticalOffsetY(
+          PER_DAY_LABEL_SIZE,
+          DAY_TEXT_LINE_HEIGHT,
+        ),
+      },
+    ],
+  },
+  dayLetter: {
+    fontSize: DAY_LETTER_SIZE,
+    lineHeight: DAY_TEXT_LINE_HEIGHT,
+    transform: [
+      {
+        translateY: cairoOpticalOffsetY(DAY_LETTER_SIZE, DAY_TEXT_LINE_HEIGHT),
+      },
+    ],
   },
 });

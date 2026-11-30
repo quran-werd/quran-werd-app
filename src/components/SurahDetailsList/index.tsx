@@ -12,13 +12,22 @@ import {
 
 interface SurahDetailsListProps {
   surahs: ServerMemorizationRanges;
-  onDeleteRange?: (surah: number, range: MemorizationVerseRange) => void;
+  onDeleteRange?: (
+    surah: number,
+    range: MemorizationVerseRange,
+  ) => void | boolean | Promise<void | boolean>;
+  isDeleting?: boolean;
+  deleteError?: string | null;
+  onClearDeleteError?: () => void;
   style?: object;
 }
 
 export const SurahDetailsList: React.FC<SurahDetailsListProps> = ({
   surahs,
   onDeleteRange,
+  isDeleting = false,
+  deleteError,
+  onClearDeleteError,
   style,
 }) => {
   const {t} = useTranslation();
@@ -27,11 +36,22 @@ export const SurahDetailsList: React.FC<SurahDetailsListProps> = ({
     range: MemorizationVerseRange;
   } | null>(null);
 
-  const handleConfirmDelete = () => {
-    if (pendingDelete) {
-      onDeleteRange?.(pendingDelete.surah, pendingDelete.range);
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete || isDeleting) {
+      return;
+    }
+    const result = await onDeleteRange?.(pendingDelete.surah, pendingDelete.range);
+    if (result !== false) {
+      setPendingDelete(null);
+    }
+  };
+
+  const handleCancelDelete = () => {
+    if (isDeleting) {
+      return;
     }
     setPendingDelete(null);
+    onClearDeleteError?.();
   };
 
   return (
@@ -43,9 +63,18 @@ export const SurahDetailsList: React.FC<SurahDetailsListProps> = ({
             key={surahNumber}
             surahNumber={Number(surahNumber)}
             ranges={ranges}
+            isDeleting={isDeleting}
+            deletingRange={
+              pendingDelete && pendingDelete.surah === Number(surahNumber)
+                ? pendingDelete.range
+                : null
+            }
             onDeleteRange={
               onDeleteRange
-                ? range => setPendingDelete({surah: Number(surahNumber), range})
+                ? range => {
+                    onClearDeleteError?.();
+                    setPendingDelete({surah: Number(surahNumber), range});
+                  }
                 : undefined
             }
           />
@@ -71,7 +100,10 @@ export const SurahDetailsList: React.FC<SurahDetailsListProps> = ({
         }
         cancelLabel={t('memorization.delete.cancel')}
         confirmLabel={t('common.delete')}
-        onCancel={() => setPendingDelete(null)}
+        loading={isDeleting}
+        loadingLabel={t('memorization.delete.deleting')}
+        error={deleteError}
+        onCancel={handleCancelDelete}
         onConfirm={handleConfirmDelete}
       />
     </View>

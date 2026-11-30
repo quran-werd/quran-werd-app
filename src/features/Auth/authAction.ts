@@ -20,12 +20,12 @@ import {
   MOCK_LOGIN_NAME,
   MOCK_LOGIN_GOOGLE_ID,
 } from '../../services/config';
-import {
-  setAuthToken,
-  clearAuthToken,
-  getApiErrorMessage,
-} from '../../services/werdApi';
+import {setAuthToken, clearAuthToken} from '../../services/werdApi';
 import axios from 'axios';
+import {ApiError} from '../../types/api.types';
+import {describeApiError} from '../../utils/apiError.utils';
+import {cleanNamePart, type NameParts} from '../../utils/userName.utils';
+import i18n from '../../i18n';
 import {
   saveAuthData,
   clearAuthData,
@@ -44,15 +44,21 @@ const getGoogleSignInErrorMessage = (error: unknown): string | null => {
       case statusCodes.SIGN_IN_CANCELLED:
         return null;
       case statusCodes.IN_PROGRESS:
-        return 'Sign-in is already in progress';
+        return i18n.t('errors.signInInProgress');
       case statusCodes.PLAY_SERVICES_NOT_AVAILABLE:
-        return 'Google Play Services is not available';
+        return i18n.t('errors.playServicesMissing');
       default:
-        return error.message || 'Google sign-in failed';
+        if (__DEV__) {
+          console.warn('[auth] Google sign-in failed:', error.code, error.message);
+        }
+        return `${i18n.t('errors.signIn')}. ${i18n.t('errors.tryAgain')}`;
     }
   }
 
-  return error instanceof Error ? error.message : 'Google sign-in failed';
+  if (__DEV__) {
+    console.warn('[auth] Google sign-in failed:', error);
+  }
+  return `${i18n.t('errors.signIn')}. ${i18n.t('errors.tryAgain')}`;
 };
 
 export const signInWithGoogle = createAsyncThunk(
@@ -70,7 +76,12 @@ export const signInWithGoogle = createAsyncThunk(
       const idToken = signInResult.data.idToken;
 
       if (!idToken) {
-        return rejectWithValue('Failed to get Google ID token');
+        if (__DEV__) {
+          console.warn('[auth] Google sign-in returned no ID token');
+        }
+        return rejectWithValue(
+          `${i18n.t('errors.signIn')}. ${i18n.t('errors.tryAgain')}`,
+        );
       }
 
       const response = await googleLogin(idToken);
@@ -90,8 +101,8 @@ export const signInWithGoogle = createAsyncThunk(
       if (isErrorWithCode(error)) {
         return rejectWithValue(googleMessage);
       }
-      if (axios.isAxiosError(error)) {
-        return rejectWithValue(getApiErrorMessage(error));
+      if (axios.isAxiosError(error) || error instanceof ApiError) {
+        return rejectWithValue(describeApiError(error, 'errors.signIn'));
       }
       return rejectWithValue(googleMessage);
     }
@@ -122,8 +133,8 @@ export const signInWithMock = createAsyncThunk(
 
       return response;
     } catch (error: unknown) {
-      if (axios.isAxiosError(error)) {
-        return rejectWithValue(getApiErrorMessage(error));
+      if (axios.isAxiosError(error) || error instanceof ApiError) {
+        return rejectWithValue(describeApiError(error, 'errors.signIn'));
       }
       return rejectWithValue(
         error instanceof Error ? error.message : 'Mock sign-in failed',
@@ -138,7 +149,7 @@ export const fetchCurrentUser = createAsyncThunk(
     try {
       return await getMe();
     } catch (error: unknown) {
-      return rejectWithValue(getApiErrorMessage(error));
+      return rejectWithValue(describeApiError(error, 'errors.loadUser'));
     }
   },
 );
@@ -175,20 +186,24 @@ export const restoreSession = createAsyncThunk(
     } catch (error: unknown) {
       clearAuthToken();
       await clearAuthData();
-      return rejectWithValue(getApiErrorMessage(error));
+      return rejectWithValue(describeApiError(error, 'errors.loadUser'));
     }
   },
 );
 
 export const updateUserName = createAsyncThunk(
   `${slicesNames.auth}/updateUserName`,
-  async (name: string, {rejectWithValue}) => {
+  async (parts: NameParts, {rejectWithValue}) => {
     try {
-      const user = await updateMe(name.trim());
+      const user = await updateMe({
+        firstName: cleanNamePart(parts.firstName),
+        lineage: parts.lineage,
+        fatherName: cleanNamePart(parts.fatherName),
+      });
       await saveStoredUser(user);
       return user;
     } catch (error: unknown) {
-      return rejectWithValue(getApiErrorMessage(error));
+      return rejectWithValue(describeApiError(error, 'errors.updateName'));
     }
   },
 );

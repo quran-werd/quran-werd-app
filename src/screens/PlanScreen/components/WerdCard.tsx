@@ -1,22 +1,17 @@
-import React, {useEffect, useState} from 'react';
-import {View, StyleSheet, Pressable} from 'react-native';
+import React, {useState} from 'react';
+import {View, StyleSheet, Pressable, Platform} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {LinearGradient} from 'expo-linear-gradient';
-import Animated, {
-  FadeInDown,
-  FadeIn,
-  FadeOut,
-  LinearTransition,
-} from 'react-native-reanimated';
+import Animated, {FadeInDown} from 'react-native-reanimated';
 import Typography from '../../../components/shared/Typography';
-import VerseRangeRow from '../../../components/shared/VerseRangeRow';
+import RangeCard from '../../../components/shared/RangeCard';
+import ExpandableSection from '../../../components/shared/ExpandableSection';
 import AnimatedChevron from '../../../components/shared/icons/AnimatedChevron';
 import {colors} from '../../../styles/colors';
 import {radius} from '../../../styles/radius';
 import {spacing} from '../../../styles/spacing';
 import {shadows} from '../../../styles/shadows';
 import {getSurahNameArabic, toArabicNumerals} from '../../../content';
-import {fetchAyahByKey} from '../../../services/clients/quranCdnClient';
 import {formatCount} from '../../../utils/count.utils';
 import type {Werd} from '../../../services/revisionPlan.service';
 
@@ -39,23 +34,12 @@ export default function WerdCard({
 }: WerdCardProps) {
   const {t} = useTranslation();
   const [open, setOpen] = useState(false);
-  const [fromText, setFromText] = useState<string | null>(null);
-  const [toText, setToText] = useState<string | null>(null);
-  const hasRange = werd.range.to !== werd.range.from;
-
-  useEffect(() => {
-    if (open && fromText === null) {
-      fetchAyahByKey(werd.surah, werd.range.from).then(setFromText);
-      if (hasRange) {
-        fetchAyahByKey(werd.surah, werd.range.to).then(setToText);
-      }
-    }
-  }, [open, fromText, hasRange, werd.surah, werd.range.from, werd.range.to]);
 
   return (
-    <Animated.View
-      entering={FadeInDown.delay(index * 40).duration(250)}
-      layout={LinearTransition}>
+    // No `layout` transition here: the expanding card changes height every
+    // frame, and a LinearTransition on each list item re-animated the cards
+    // below on every frame, so they lagged and slid after the card stopped.
+    <Animated.View entering={FadeInDown.delay(index * 40).duration(250)}>
       <View
         style={[
           styles.werdCard,
@@ -68,6 +52,7 @@ export default function WerdCard({
             backgroundColor: isToday ? 'rgba(30,26,20,1)' : colors.card,
           },
           isToday && shadows.todayWerdCard,
+          isToday && styles.noAndroidElevation,
         ]}>
         {isToday ? (
           <LinearGradient
@@ -144,35 +129,25 @@ export default function WerdCard({
           </View>
           <AnimatedChevron expanded={open} />
         </Pressable>
-        {open ? (
-          <Animated.View
-            entering={FadeIn.duration(280)}
-            exiting={FadeOut.duration(200)}
-            style={styles.werdExpanded}>
-            <View style={styles.werdInnerCard}>
-              <View style={styles.versePreviewBlock}>
-                <VerseRangeRow
-                  verseNumber={werd.range.from}
-                  tone={hasRange ? 'from' : 'single'}
-                  text={fromText}
-                />
-                {hasRange ? (
-                  <VerseRangeRow
-                    verseNumber={werd.range.to}
-                    tone="to"
-                    text={toText}
-                  />
-                ) : null}
-              </View>
-            </View>
-          </Animated.View>
-        ) : null}
+        <ExpandableSection expanded={open}>
+          <View style={styles.werdExpanded}>
+            <RangeCard
+              surahNumber={werd.surah}
+              startVerse={werd.range.from}
+              endVerse={werd.range.to}
+              showFooter={false}
+            />
+          </View>
+        </ExpandableSection>
       </View>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
+  // The card fades in (FadeInDown); Android renders the elevation shadow as a
+  // dark box during the opacity animation, so drop it there and keep iOS's.
+  noAndroidElevation: Platform.select({android: {elevation: 0}, default: {}}),
   werdCard: {
     borderRadius: radius.lg,
     borderWidth: 1,
@@ -233,21 +208,8 @@ const styles = StyleSheet.create({
   werdExpanded: {
     paddingHorizontal: spacing[12],
     paddingBottom: spacing[12],
+    paddingTop: spacing[10],
     borderTopWidth: 1,
     borderTopColor: colors.goldBorderFaint,
-  },
-  // A light wash rather than a dark inset: a navy inset over the brown
-  // today card turned muddy.
-  werdInnerCard: {
-    marginTop: spacing[10],
-    borderRadius: radius.tiny,
-    overflow: 'hidden',
-    backgroundColor: 'rgba(237,231,220,0.03)',
-    borderWidth: 1,
-    borderColor: colors.goldBorderSubtle,
-  },
-  versePreviewBlock: {
-    padding: spacing[10],
-    gap: spacing[8],
   },
 });

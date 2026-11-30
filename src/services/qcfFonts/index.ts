@@ -1,4 +1,5 @@
 export {
+  areQcfFontsCached,
   downloadAllPageFonts,
   ensurePageFontDownloaded,
   ensurePageFontLoaded,

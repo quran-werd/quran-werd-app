@@ -14,6 +14,11 @@
     "legalNote": "By continuing you agree to the Terms of Service and Privacy Policy",
     "networkError": "Couldn't reach the server. Check your internet connection and try again."
   },
+  "splash": {
+    "tagline": "Daily review, lasting memorization",
+    "taglineStart": "Daily review",
+    "taglineEnd": "Lasting memorization"
+  },
   "home": {
     "title": "Current Werd",
     "greeting": "Peace be upon you",
@@ -38,7 +43,10 @@
       "ayahCount": "Ayah count",
       "juz": "Juz",
       "page": "Page"
-    }
+    },
+    "restDayPill": "Rest day",
+    "restDayMessage": "Today isn't one of your revision days · your next werd is on {{day}}",
+    "reviseAnyway": "Revise anyway"
   },
   "revision": {
     "complete": "Complete"
@@ -57,7 +65,7 @@
     "werdOrder": "Werd {{order}}",
     "today": "Today",
     "modeDaily": "pages / day",
-    "modeWeekly": "pages / week",
+    "weeklyTotal": "{{pages}} pages / week",
     "dayLabels": [
       "Sa",
       "Su",
@@ -66,6 +74,15 @@
       "We",
       "Th",
       "Fr"
+    ],
+    "weekdays": [
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday"
     ],
     "sectionLabel": "Werd List",
     "completedSectionLabel": "Completed",
@@ -98,7 +115,10 @@
       "title": "Delete Range",
       "messagePrefix": "The verse range",
       "messageSuffix": "from Surah {{surah}} will be permanently deleted",
-      "cancel": "Undo"
+      "cancel": "Undo",
+      "deleting": "Deleting...",
+      "error": "Couldn’t delete the range. Please try again.",
+      "networkError": "Couldn’t delete the range. Check your internet connection and try again."
     },
     "surah": {
       "verseCount": "{{memorized}} / {{total}} verses",
@@ -132,6 +152,9 @@
       "go": "Go",
       "jumpInvalid": "Invalid input",
       "jumpInvalidMessage": "Please enter a valid page number"
+    },
+    "rangeCard": {
+      "surahTitle": "Surah {{surah}}"
     }
   },
   "common": {
@@ -154,7 +177,8 @@
     "restartRequired": "Please restart the app to apply changes",
     "language": "Language",
     "arabic": "العربية",
-    "english": "English"
+    "english": "English",
+    "close": "Close"
   },
   "rtl": {
     "enabledTitle": "RTL Enabled",
@@ -201,10 +225,16 @@
   "profile": {
     "title": "Profile",
     "nameLabel": "Name",
-    "namePlaceholder": "Enter your name",
     "emailLabel": "Email",
     "save": "Save",
-    "nameRequired": "Name is required"
+    "firstNamePlaceholder": "First name",
+    "fatherNamePlaceholder": "Father's name",
+    "firstNameRequired": "Please enter your first name",
+    "lineageLabel": "Son or daughter of",
+    "lineage": {
+      "bin": "son of",
+      "bint": "daughter of"
+    }
   },
   "counts": {
     "verses": {
@@ -247,5 +277,29 @@
       "many": "{{n}} days",
       "other": "{{n}} days"
     }
+  },
+  "nameSheet": {
+    "title": "What's your name?",
+    "subtitle": "So we can greet you by name in your daily werd",
+    "hint": "Father's name is optional. You can change your name later in Settings",
+    "later": "Later"
+  },
+  "errors": {
+    "timeoutHint": "The service is taking a moment to start. Please try again shortly.",
+    "networkHint": "Check your internet connection and try again.",
+    "saveRanges": "Couldn't save the ranges",
+    "deleteRange": "Couldn't delete the range",
+    "loadMemorizations": "Couldn't load your memorizations",
+    "loadPlan": "Couldn't load your plan",
+    "generatePlan": "Couldn't create the plan",
+    "updatePlan": "Couldn't update the plan",
+    "loadWerd": "Couldn't load today's werd",
+    "completeWerd": "Couldn't mark the werd as done",
+    "updateName": "Couldn't save the name",
+    "signIn": "Couldn't sign in",
+    "loadUser": "Couldn't load your account",
+    "tryAgain": "Please try again.",
+    "signInInProgress": "Sign-in is already in progress. Please wait a moment.",
+    "playServicesMissing": "Google services aren't available on this device. Update them and try again."
   }
 }

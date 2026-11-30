@@ -1,9 +1,10 @@
 import React from 'react';
-import {View, StyleSheet, Pressable} from 'react-native';
+import {View, StyleSheet, Pressable, ActivityIndicator} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {LinearGradient} from 'expo-linear-gradient';
 import Svg, {Path} from 'react-native-svg';
 import Typography from '../../../components/shared/Typography';
+import ErrorBanner from '../../../components/shared/ErrorBanner';
 import {colors} from '../../../styles/colors';
 import {radius} from '../../../styles/radius';
 import {spacing} from '../../../styles/spacing';
@@ -39,6 +40,11 @@ interface EmptyStateProps {
   /** 'error' renders a load-failed/retry message instead of the true empty state. */
   variant?: 'empty' | 'error';
   onRetry?: () => void;
+  /** Detailed load error (with status) shown under the error title. */
+  errorMessage?: string | null;
+  /** Failed "generate plan" request, shown under the button. */
+  actionError?: string | null;
+  onDismissActionError?: () => void;
 }
 
 export default function EmptyState({
@@ -46,6 +52,9 @@ export default function EmptyState({
   loading,
   variant = 'empty',
   onRetry,
+  errorMessage,
+  actionError,
+  onDismissActionError,
 }: EmptyStateProps) {
   const {t} = useTranslation();
   const isError = variant === 'error';
@@ -72,7 +81,7 @@ export default function EmptyState({
           align="center"
           style={styles.emptyBody}>
           {isError ? (
-            t('plan.loadErrorBody')
+            errorMessage || t('plan.loadErrorBody')
           ) : (
             <>
               {t('plan.emptyBodyLine1')}
@@ -85,21 +94,33 @@ export default function EmptyState({
       <Pressable
         onPress={isError ? onRetry : onGenerate}
         disabled={loading}
-        style={styles.emptyCta}>
+        accessibilityState={{busy: loading, disabled: loading}}
+        style={[styles.emptyCta, loading && styles.emptyCtaBusy]}>
         <LinearGradient
           colors={[colors.primaryHighlight, colors.primary]}
           start={{x: 0, y: 0}}
           end={{x: 1, y: 1}}
           style={styles.emptyCtaGradient}>
-          <Typography
-            variant="body"
-            family="cairo"
-            weight="semibold"
-            style={[styles.emptyCtaText, {fontSize: 15}]}>
-            {isError ? t('plan.retry') : t('plan.generate')}
-          </Typography>
+          {loading ? (
+            <ActivityIndicator size="small" color={colors.background} />
+          ) : (
+            <Typography
+              variant="body"
+              family="cairo"
+              weight="semibold"
+              style={[styles.emptyCtaText, {fontSize: 15}]}>
+              {isError ? t('plan.retry') : t('plan.generate')}
+            </Typography>
+          )}
         </LinearGradient>
       </Pressable>
+      {!isError ? (
+        <ErrorBanner
+          message={actionError}
+          onDismiss={onDismissActionError}
+          style={styles.actionError}
+        />
+      ) : null}
     </View>
   );
 }
@@ -150,6 +171,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     overflow: 'hidden',
     ...shadows.primaryCta,
+  },
+  emptyCtaBusy: {
+    opacity: 0.8,
+  },
+  actionError: {
+    alignSelf: 'stretch',
   },
   emptyCtaGradient: {
     paddingVertical: spacing[14] - 1,

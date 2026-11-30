@@ -7,10 +7,18 @@ import {spacing} from '../../../styles/spacing';
 import {useAppSelector} from '../../../store/hooks';
 import {selectUser} from '../../../features/Auth/authSlice';
 import {toArabicDigits} from '../../../content';
+import {
+  displayUserName,
+  withNameDirection,
+} from '../../../utils/userName.utils';
 
 export default function GreetingHeader() {
-  const {t} = useTranslation();
+  const {t, i18n} = useTranslation();
   const user = useAppSelector(selectUser);
+  const name = withNameDirection(
+    displayUserName(user, lineage => t(`profile.lineage.${lineage}`)),
+    i18n.dir() === 'rtl',
+  );
 
   const todayDate = useMemo(
     () =>
@@ -34,9 +42,9 @@ export default function GreetingHeader() {
         {todayDate}
       </Typography>
       <ScreenTitle>{t('home.greeting')}،</ScreenTitle>
-      {user?.name ? (
+      {name ? (
         <Typography variant="title" family="amiriBold" color="primary">
-          {user.name}
+          {name}
         </Typography>
       ) : null}
     </View>

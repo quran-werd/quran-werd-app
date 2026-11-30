@@ -1,5 +1,5 @@
 import React from 'react';
-import {Pressable, StyleSheet} from 'react-native';
+import {ActivityIndicator, Pressable, StyleSheet, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import Animated, {
   Easing,
@@ -65,17 +65,68 @@ function FlaskIcon() {
   );
 }
 
+function SignInButton({
+  icon,
+  label,
+  loading,
+  onPress,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  loading: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={loading}
+      accessibilityRole="button"
+      accessibilityState={{disabled: loading, busy: loading}}
+      style={({pressed}) => [
+        styles.googleButton,
+        pressed && !loading && styles.googleButtonPressed,
+      ]}>
+      <View
+        style={[
+          styles.googleButtonContent,
+          loading && styles.googleButtonContentHidden,
+        ]}
+        pointerEvents="none">
+        {icon}
+        <Typography
+          family="cairo"
+          weight="semibold"
+          style={styles.googleButtonLabel}>
+          {label}
+        </Typography>
+      </View>
+      {loading ? (
+        <View style={styles.googleButtonSpinner} pointerEvents="none">
+          <ActivityIndicator color="#1A1A1A" />
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
 export default function GoogleSignInSection() {
   const {t} = useTranslation();
   const dispatch = useAppDispatch();
   const auth = useAppSelector(selectAuth);
+  const isLoading = auth.loading;
 
   const handleGoogleSignIn = () => {
+    if (isLoading) {
+      return;
+    }
     dispatch(clearError());
     dispatch(signInWithGoogle());
   };
 
   const handleMockSignIn = () => {
+    if (isLoading) {
+      return;
+    }
     dispatch(clearError());
     dispatch(signInWithMock());
   };
@@ -110,25 +161,19 @@ export default function GoogleSignInSection() {
           .withInitialValues({transform: [{translateY: 16}]})}
         layout={LinearTransition}>
         {MOCK_LOGIN_ENABLED ? (
-          <Pressable
+          <SignInButton
+            icon={<FlaskIcon />}
+            label={t('auth.mockSignIn')}
+            loading={isLoading}
             onPress={handleMockSignIn}
-            disabled={auth.loading}
-            style={({pressed}) => [styles.googleButton, pressed && styles.googleButtonPressed]}>
-            <FlaskIcon />
-            <Typography family="cairo" weight="semibold" style={styles.googleButtonLabel}>
-              {t('auth.mockSignIn')}
-            </Typography>
-          </Pressable>
+          />
         ) : (
-          <Pressable
+          <SignInButton
+            icon={<GoogleLogo />}
+            label={t('auth.googleSignIn')}
+            loading={isLoading}
             onPress={handleGoogleSignIn}
-            disabled={auth.loading}
-            style={({pressed}) => [styles.googleButton, pressed && styles.googleButtonPressed]}>
-            <GoogleLogo />
-            <Typography family="cairo" weight="semibold" style={styles.googleButtonLabel}>
-              {t('auth.googleSignIn')}
-            </Typography>
-          </Pressable>
+          />
         )}
         {auth.error ? (
           <Typography
@@ -170,10 +215,8 @@ const styles = StyleSheet.create({
   },
   googleButton: {
     direction: 'ltr',
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
     paddingVertical: 15,
     paddingHorizontal: 24,
     borderRadius: radius.xl,
@@ -183,6 +226,20 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.35,
     shadowRadius: 12,
     elevation: 4,
+  },
+  googleButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+  },
+  googleButtonContentHidden: {
+    opacity: 0,
+  },
+  googleButtonSpinner: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   googleButtonPressed: {
     backgroundColor: '#F5F5F5',

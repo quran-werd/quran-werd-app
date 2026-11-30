@@ -1,10 +1,12 @@
 import {
   getVersesInRange,
+  getVersePreviewTextFromWords,
+  getVerseTextFromWords,
   mergeOverlappingRanges,
   orderVerseKeys,
   splitRangeBySurah,
 } from '../src/components/QuranPager/utils/verseSelection.utils';
-import {VerseRange} from '../src/types/quran-pager.types';
+import {VerseRange, Word} from '../src/types/quran-pager.types';
 
 const range = (id: string, startKey: string, endKey: string): VerseRange => {
   const surahId = Number(startKey.split(':')[0]);
@@ -108,5 +110,55 @@ describe('mergeOverlappingRanges', () => {
       startVerseKey: '2:6',
       endVerseKey: '2:12',
     });
+  });
+});
+
+const word = (
+  textUthmani: string,
+  charTypeName: Word['charTypeName'],
+  id = 1,
+): Word => ({
+  id,
+  position: id,
+  textUthmani,
+  verseKey: '2:37',
+  pageNumber: 6,
+  lineNumber: 1,
+  chapterId: 2,
+  charTypeName,
+});
+
+describe('getVersePreviewTextFromWords', () => {
+  const baqarah1 = [word('الٓمٓ', 'word', 1), word('١', 'end', 2)];
+  const baqarah37 = [
+    word('فَتَلَقَّىٰٓ', 'word', 1),
+    word('ءَادَمُ', 'word', 2),
+    word('مِن', 'word', 3),
+    word('رَّبِّهِۦ', 'word', 4),
+    word('كَلِمَـٰتٍۢ', 'word', 5),
+    word('فَتَابَ', 'word', 6),
+    word('عَلَيْهِ ۚ', 'word', 7),
+    word('إِنَّهُۥ', 'word', 8),
+    word('هُوَ', 'word', 9),
+    word('ٱلتَّوَّابُ', 'word', 10),
+    word('ٱلرَّحِيمُ', 'word', 11),
+    word('٣٧', 'end', 12),
+  ];
+
+  it('omits the end-of-ayah number so the range-card badge is the only number', () => {
+    expect(getVersePreviewTextFromWords(baqarah1)).toBe('الٓمٓ');
+    expect(getVersePreviewTextFromWords(baqarah37)).toBe(
+      'فَتَلَقَّىٰٓ ءَادَمُ مِن رَّبِّهِۦ كَلِمَـٰتٍۢ فَتَابَ عَلَيْهِ ۚ إِنَّهُۥ هُوَ ٱلتَّوَّابُ ٱلرَّحِيمُ',
+    );
+    expect(getVersePreviewTextFromWords(baqarah37)).not.toMatch(/٣٧/);
+  });
+
+  it('leaves getVerseTextFromWords unchanged, including the end marker', () => {
+    expect(getVerseTextFromWords(baqarah1)).toBe('الٓمٓ ١');
+    expect(getVerseTextFromWords(baqarah37)).toMatch(/٣٧$/);
+  });
+
+  it('returns an empty string when there are no words', () => {
+    expect(getVersePreviewTextFromWords([])).toBe('');
   });
 });

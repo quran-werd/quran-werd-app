@@ -3,7 +3,6 @@ import {
   View,
   StyleSheet,
   ScrollView,
-  TextInput,
   Pressable,
   I18nManager,
   KeyboardAvoidingView,
@@ -17,18 +16,22 @@ import Svg, {Path} from 'react-native-svg';
 import ScreenTitle from '../../components/shared/ScreenTitle';
 import Typography from '../../components/shared/Typography';
 import Button from '../../components/shared/Button';
+import AvatarInitial from '../../components/shared/AvatarInitial';
 import SettingsCard from '../SettingsScreen/components/SettingsCard';
 import Divider from '../SettingsScreen/components/Divider';
 import {colors} from '../../styles/colors';
 import {radius} from '../../styles/radius';
 import {spacing} from '../../styles/spacing';
-import {fontFamilies} from '../../styles/typography';
 import {useAppDispatch, useAppSelector} from '../../store/hooks';
 import {selectUser} from '../../features/Auth/authSlice';
 import {updateUserName} from '../../features/Auth/authAction';
-
-// Must match the server's limit on PATCH /auth/me.
-const MAX_NAME_LENGTH = 50;
+import {
+  type NameParts,
+  cleanNamePart,
+  namePartsFromUser,
+  sameNameParts,
+} from '../../utils/userName.utils';
+import NameFields from './components/NameFields';
 
 // Points "back": left in LTR, right in RTL.
 function BackIcon() {
@@ -57,26 +60,29 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const user = useAppSelector(selectUser);
 
-  const [name, setName] = useState(user?.name ?? '');
+  const [parts, setParts] = useState<NameParts>(() => namePartsFromUser(user));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const trimmed = name.trim();
-  const unchanged = trimmed === (user?.name ?? '').trim();
-  const initial = trimmed[0] ?? user?.name?.trim()?.[0] ?? 'و';
+  const firstName = cleanNamePart(parts.firstName);
+  // A user who never saved the parts (legacy `name` only) can save the
+  // prefilled parts as they are.
+  const unchanged =
+    Boolean(user?.firstName) && sameNameParts(parts, namePartsFromUser(user));
+  const initial = firstName[0] ?? user?.name?.trim()?.[0] ?? 'و';
 
-  const handleChange = (value: string) => {
-    setName(value);
+  const update = (patch: Partial<NameParts>) => {
+    setParts(prev => ({...prev, ...patch}));
     setError(null);
   };
 
   const handleSave = async () => {
-    if (!trimmed) {
-      setError(t('profile.nameRequired'));
+    if (!firstName) {
+      setError(t('profile.firstNameRequired'));
       return;
     }
     setSaving(true);
-    const result = await dispatch(updateUserName(trimmed));
+    const result = await dispatch(updateUserName(parts));
     setSaving(false);
     if (updateUserName.fulfilled.match(result)) {
       navigation.goBack();
@@ -109,13 +115,7 @@ export default function ProfileScreen() {
             start={{x: 0, y: 0}}
             end={{x: 1, y: 1}}
             style={styles.avatar}>
-            <Typography
-              family="cairo"
-              weight="bold"
-              color="primary"
-              style={styles.avatarInitial}>
-              {initial}
-            </Typography>
+            <AvatarInitial letter={initial} fontSize={34} />
           </LinearGradient>
         </View>
 
@@ -124,17 +124,11 @@ export default function ProfileScreen() {
             <Typography family="cairo" style={styles.fieldLabel}>
               {t('profile.nameLabel')}
             </Typography>
-            <TextInput
-              value={name}
-              onChangeText={handleChange}
-              placeholder={t('profile.namePlaceholder')}
-              placeholderTextColor={colors.mutedForeground}
-              maxLength={MAX_NAME_LENGTH}
-              autoCapitalize="words"
-              returnKeyType="done"
-              onSubmitEditing={handleSave}
-              selectionColor={colors.primary}
-              style={styles.input}
+            <NameFields
+              parts={parts}
+              onChange={update}
+              disabled={saving}
+              onSubmit={handleSave}
             />
           </View>
           <Divider />
@@ -162,7 +156,7 @@ export default function ProfileScreen() {
           title={t('profile.save')}
           onPress={handleSave}
           loading={saving}
-          disabled={unchanged || !trimmed}
+          disabled={unchanged || !firstName}
           fullWidth
           style={styles.saveButton}
         />
@@ -217,10 +211,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarInitial: {
-    fontSize: 34,
-    lineHeight: 44,
-  },
   field: {
     paddingVertical: spacing[12],
     paddingHorizontal: spacing[16],
@@ -229,18 +219,6 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 12,
     color: colors.mutedForeground,
-  },
-  input: {
-    fontFamily: fontFamilies.cairo.semibold,
-    fontSize: 16,
-    color: colors.foreground,
-    paddingVertical: spacing[6],
-    paddingHorizontal: spacing[12],
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.goldBorderStrong,
-    backgroundColor: colors.insetSubCard,
-    textAlign: I18nManager.isRTL ? 'right' : 'left',
   },
   email: {
     fontSize: 14,

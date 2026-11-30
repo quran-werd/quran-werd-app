@@ -1,36 +1,37 @@
-import React, {useMemo, useState} from 'react';
+import React, {useCallback, useMemo, useState} from 'react';
 import {View, Pressable, StyleSheet} from 'react-native';
 import {useTranslation} from 'react-i18next';
-import Animated, {
-  FadeIn,
-  FadeOut,
-  LinearTransition,
-} from 'react-native-reanimated';
 import {LinearGradient} from 'expo-linear-gradient';
 import Typography from '../shared/Typography';
+import RangeCard from '../shared/RangeCard';
 import AnimatedChevron from '../shared/icons/AnimatedChevron';
+import ExpandableSection from '../shared/ExpandableSection';
 import {colors} from '../../styles/colors';
 import {radius} from '../../styles/radius';
 import {shadows} from '../../styles/shadows';
 import {MemorizationVerseRange} from '../../types/memorization.types';
-import MemorizedRangeItem from '../MemorizedRangeItem';
 import SurahNumber from './components/SurahNumber';
 import {SURAHS_INFO, toArabicNumerals} from '../../content';
 import {
   getMemorizedPercentageFromRanges,
   getMemorizedVersesCountFromRanges,
 } from '../../utils/helpers.utils';
+import {SURAH_CARD_TOGGLE_MS} from '../../utils/expandableHeight.utils';
 
 interface SurahProgressCardProps {
   ranges: MemorizationVerseRange[];
   surahNumber: number;
   onDeleteRange?: (range: MemorizationVerseRange) => void;
+  isDeleting?: boolean;
+  deletingRange?: MemorizationVerseRange | null;
 }
 
 export default function SurahProgressCard({
   surahNumber,
   ranges,
   onDeleteRange,
+  isDeleting = false,
+  deletingRange = null,
 }: SurahProgressCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const {t} = useTranslation();
@@ -47,9 +48,17 @@ export default function SurahProgressCard({
 
   const surahInfo = useMemo(() => SURAHS_INFO[surahNumber - 1], [surahNumber]);
 
+  const toggleExpanded = useCallback(() => {
+    setIsExpanded(prev => !prev);
+  }, []);
+
+  const isThisRange = (range: MemorizationVerseRange) =>
+    !!deletingRange &&
+    deletingRange.from === range.from &&
+    deletingRange.to === range.to;
+
   return (
-    <Animated.View
-      layout={LinearTransition}
+    <View
       style={[
         styles.container,
         {
@@ -71,9 +80,7 @@ export default function SurahProgressCard({
         end={{x: 1, y: 0}}
         style={styles.hairline}
       />
-      <Pressable
-        style={styles.header}
-        onPress={() => setIsExpanded(prev => !prev)}>
+      <Pressable style={styles.header} onPress={toggleExpanded}>
         <SurahNumber surahNumber={surahNumber} />
         <View style={styles.surahInfo}>
           <Typography
@@ -89,7 +96,10 @@ export default function SurahProgressCard({
             })}
           </Typography>
         </View>
-        <AnimatedChevron expanded={isExpanded} />
+        <AnimatedChevron
+          expanded={isExpanded}
+          duration={SURAH_CARD_TOGGLE_MS}
+        />
       </Pressable>
 
       <View style={styles.progressTrack}>
@@ -108,33 +118,27 @@ export default function SurahProgressCard({
         />
       </View>
 
-      {isExpanded && ranges.length > 0 && (
-        <Animated.View
-          entering={FadeIn.duration(280)}
-          exiting={FadeOut.duration(200)}
-          style={styles.expandedContent}>
-          <View style={styles.expandedDivider} />
-          {ranges.map(range => (
-            <MemorizedRangeItem
-              key={`${range.from}-${range.to}`}
-              range={{
-                id: `${surahNumber}-${range.from}-${range.to}`,
-                startVerse: range.from,
-                endVerse: range.to,
-                startText: '',
-                endText: '',
-                wordsCount: 0,
-                versesCount: range.to - range.from + 1,
-                chapterNumber: surahNumber,
-              }}
-              surahNumber={surahNumber}
-              showDeleteButton={!!onDeleteRange}
-              onDelete={() => onDeleteRange?.(range)}
-            />
-          ))}
-        </Animated.View>
-      )}
-    </Animated.View>
+      <ExpandableSection expanded={isExpanded && ranges.length > 0}>
+        {ranges.length > 0 ? (
+          <View style={styles.expandedContent}>
+            <View style={styles.expandedDivider} />
+            {ranges.map(range => (
+              <RangeCard
+                key={`${range.from}-${range.to}`}
+                surahNumber={surahNumber}
+                startVerse={range.from}
+                endVerse={range.to}
+                onDelete={
+                  onDeleteRange ? () => onDeleteRange(range) : undefined
+                }
+                deleteLoading={isDeleting && isThisRange(range)}
+                deleteDisabled={isDeleting}
+              />
+            ))}
+          </View>
+        ) : null}
+      </ExpandableSection>
+    </View>
   );
 }
 
@@ -143,6 +147,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     borderWidth: 1,
     overflow: 'hidden',
+    // Solid base under the gradient: on Android the elevation shadow shows
+    // through a background-less view as a black box until the gradient paints.
+    backgroundColor: colors.card,
     marginBottom: 12,
   },
   hairline: {
@@ -180,7 +187,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 12,
     gap: 8,
-    overflow: 'hidden',
   },
   expandedDivider: {
     height: 1,

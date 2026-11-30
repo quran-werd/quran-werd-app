@@ -3,6 +3,8 @@ export const fontFamilies = {
   amiriQuran: 'AmiriQuran_400Regular',
   amiri: 'Amiri_400Regular',
   amiriBold: 'Amiri_700Bold',
+  // Brand wordmark «وِرد» on the splash and login screens.
+  reemKufiBold: 'ReemKufi_700Bold',
   cairo: {
     light: 'Cairo_300Light',
     regular: 'Cairo_400Regular',
@@ -11,7 +13,12 @@ export const fontFamilies = {
   },
 } as const;
 
-export type TypographyFamily = 'amiriQuran' | 'amiri' | 'amiriBold' | 'cairo';
+export type TypographyFamily =
+  | 'amiriQuran'
+  | 'amiri'
+  | 'amiriBold'
+  | 'reemKufiBold'
+  | 'cairo';
 export type TypographyLevel =
   | 'heading'
   | 'title'

@@ -5,6 +5,7 @@ import {
   selectRevisionSessionCurrent,
   selectRevisionSessionNext,
   selectRevisionSessionPlanStatus,
+  selectRevisionSessionRevisionDays,
 } from '../../../features/RevisionSession/revisionSessionSlice';
 import {
   getJuzNumber,
@@ -12,17 +13,35 @@ import {
   getPageForVerse,
   toArabicNumerals,
 } from '../../../content';
+import {
+  isRevisionDay,
+  nextRevisionWeekday,
+} from '../../../utils/revisionDays.utils';
 
 export function useTodayWerdSummary() {
-  const {i18n} = useTranslation();
+  const {t, i18n} = useTranslation();
   const current = useAppSelector(selectRevisionSessionCurrent);
   const nextWerd = useAppSelector(selectRevisionSessionNext);
   const planStatus = useAppSelector(selectRevisionSessionPlanStatus);
+  const revisionDays = useAppSelector(selectRevisionSessionRevisionDays);
 
   const werd = current?.werd ?? null;
   const isCompleted = current?.isCompleted ?? false;
   const isFinished = planStatus === 'finished' && current !== null;
   const isPlanComplete = planStatus === 'finished' && current === null;
+
+  // On a day that isn't one of the user's revision days the werd waits for
+  // the next revision day (revising anyway stays possible).
+  const isRestDay =
+    werd !== null &&
+    !isCompleted &&
+    !isFinished &&
+    !isRevisionDay(revisionDays);
+  const nextRevisionDayName = isRestDay
+    ? (t('plan.weekdays', {returnObjects: true}) as string[])[
+        nextRevisionWeekday(revisionDays)
+      ]
+    : '';
 
   const ayahCount = werd ? werd.range.to - werd.range.from + 1 : 0;
   const juzNumber = werd ? getJuzNumber(werd.surah, werd.range.from) : 0;
@@ -40,6 +59,8 @@ export function useTodayWerdSummary() {
     isCompleted,
     isFinished,
     isPlanComplete,
+    isRestDay,
+    nextRevisionDayName,
     ayahCount,
     juzNumber,
     juzOrdinal,

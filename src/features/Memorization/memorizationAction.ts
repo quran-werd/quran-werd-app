@@ -5,7 +5,15 @@ import {
   deleteRange,
   MemorizationData,
 } from '../../services/memorizations.service';
-import {ApiError} from '../../types/api.types';
+import {describeApiError} from '../../utils/apiError.utils';
+
+// Plain-language message for the delete modal; the status and server text
+// only go to the dev log.
+export const getDeleteRangeErrorMessage = (error: unknown): string =>
+  describeApiError(error, 'errors.deleteRange');
+
+export const getSaveRangesErrorMessage = (error: unknown): string =>
+  describeApiError(error, 'errors.saveRanges');
 
 export const fetchMemorizations = createAsyncThunk(
   'memorization/fetchMemorizations',
@@ -14,9 +22,7 @@ export const fetchMemorizations = createAsyncThunk(
       const data = await getMemorizations();
       return data.ranges;
     } catch (error) {
-      const message =
-        error instanceof ApiError ? error.message : 'Failed to fetch memorizations';
-      return rejectWithValue(message);
+      return rejectWithValue(describeApiError(error, 'errors.loadMemorizations'));
     }
   },
 );
@@ -31,9 +37,7 @@ export const addMemorizationRanges = createAsyncThunk(
       const data = await addRanges(ranges);
       return data.ranges;
     } catch (error) {
-      const message =
-        error instanceof ApiError ? error.message : 'Failed to add ranges';
-      return rejectWithValue(message);
+      return rejectWithValue(getSaveRangesErrorMessage(error));
     }
   },
 );
@@ -48,9 +52,7 @@ export const removeMemorizationRange = createAsyncThunk(
       const data = await deleteRange(surah, from, to);
       return data.ranges;
     } catch (error) {
-      const message =
-        error instanceof ApiError ? error.message : 'Failed to delete range';
-      return rejectWithValue(message);
+      return rejectWithValue(getDeleteRangeErrorMessage(error));
     }
   },
 );

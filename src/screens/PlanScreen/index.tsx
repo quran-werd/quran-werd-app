@@ -1,5 +1,10 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {View, StyleSheet, FlatList, RefreshControl} from 'react-native';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {
+  Animated,
+  View,
+  StyleSheet,
+  RefreshControl,
+} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useTranslation} from 'react-i18next';
 import Typography from '../../components/shared/Typography';
@@ -17,8 +22,18 @@ import {
   selectRevisionPlan,
   selectRevisionPlanLoading,
   selectRevisionPlanError,
+  selectRevisionPlanSaving,
+  selectRevisionPlanSaveError,
+  clearPlanSaveError,
 } from '../../features/RevisionPlan/revisionPlanSlice';
+import ErrorBanner from '../../components/shared/ErrorBanner';
 import {formatCount} from '../../utils/count.utils';
+import {
+  calendarDaysToFinish,
+  isRevisionDay,
+  isSameDay,
+  normalizeRevisionDays,
+} from '../../utils/revisionDays.utils';
 import EmptyState from './components/EmptyState';
 import LoadingState from './components/LoadingState';
 import CapacityGoalCard from './components/CapacityGoalCard';
@@ -38,7 +53,18 @@ export default function PlanScreen() {
   const plan = useAppSelector(selectRevisionPlan);
   const loading = useAppSelector(selectRevisionPlanLoading);
   const loadError = useAppSelector(selectRevisionPlanError);
+  const isSaving = useAppSelector(selectRevisionPlanSaving);
+  const saveError = useAppSelector(selectRevisionPlanSaveError);
   const insets = useSafeAreaInsets();
+  // The list scrolls edge-to-edge behind the transparent status bar. Once it
+  // has scrolled, a background-coloured strip covers the status bar so card
+  // content (e.g. ayah previews) doesn't draw under the clock and icons.
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const statusScrimOpacity = scrollY.interpolate({
+    inputRange: [0, Math.max(insets.top, 1)],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  });
   const [initializing, setInitializing] = useState(true);
 
   const loadPlan = useCallback(() => {
@@ -50,11 +76,34 @@ export default function PlanScreen() {
   }, [dispatch]);
 
   const handleGenerate = () => {
-    dispatch(generatePlan(DEFAULT_CAPACITY));
+    if (isSaving) {
+      return;
+    }
+    dispatch(generatePlan({dailyCapacity: DEFAULT_CAPACITY}));
   };
 
   const completedAwrad = useMemo(() => plan?.completedAwrad ?? [], [plan]);
   const incompleteAwrad = useMemo(() => plan?.incompleteAwrad ?? [], [plan]);
+
+  const revisionDays = useMemo(
+    () => normalizeRevisionDays(plan?.revisionDays),
+    [plan?.revisionDays],
+  );
+  // The first werd is "today's" only when today is one of the revision days.
+  const todayIsRevisionDay = isRevisionDay(revisionDays);
+
+  const summaryDays = useMemo(() => {
+    const last = completedAwrad[completedAwrad.length - 1];
+    const todayDone = last
+      ? isSameDay(new Date(last.completedAt), new Date())
+      : false;
+    return calendarDaysToFinish(
+      incompleteAwrad.length,
+      revisionDays,
+      new Date(),
+      todayDone,
+    );
+  }, [completedAwrad, incompleteAwrad.length, revisionDays]);
 
   const items = useMemo<PlanListItem[]>(() => {
     const list: PlanListItem[] = [];
@@ -73,11 +122,15 @@ export default function PlanScreen() {
         label: t('plan.sectionLabel'),
       });
       incompleteAwrad.forEach((werd, index) =>
-        list.push({kind: 'incomplete', werd, isToday: index === 0}),
+        list.push({
+          kind: 'incomplete',
+          werd,
+          isToday: index === 0 && todayIsRevisionDay,
+        }),
       );
     }
     return list;
-  }, [completedAwrad, incompleteAwrad, t]);
+  }, [completedAwrad, incompleteAwrad, todayIsRevisionDay, t]);
 
   if (initializing) {
     return (
@@ -124,8 +177,11 @@ export default function PlanScreen() {
         <EmptyState
           onGenerate={handleGenerate}
           onRetry={loadPlan}
-          loading={loading}
+          loading={loading || isSaving}
           variant={loadError && !loading ? 'error' : 'empty'}
+          errorMessage={loadError}
+          actionError={saveError}
+          onDismissActionError={() => dispatch(clearPlanSaveError())}
         />
       </View>
     );
@@ -133,8 +189,13 @@ export default function PlanScreen() {
 
   return (
     <View style={styles.container}>
-      <FlatList
+      <Animated.FlatList
         data={items}
+        onScroll={Animated.event(
+          [{nativeEvent: {contentOffset: {y: scrollY}}}],
+          {useNativeDriver: true},
+        )}
+        scrollEventThrottle={16}
         keyExtractor={item =>
           item.kind === 'sectionHeader' ? item.key : item.werd._id
         }
@@ -173,6 +234,12 @@ export default function PlanScreen() {
               </View>
             </View>
 
+            {/* A failed refresh keeps the last plan on screen but says so. */}
+            <ErrorBanner
+              message={loading ? null : loadError}
+              onRetry={loadPlan}
+              style={styles.refreshError}
+            />
             <CapacityGoalCard />
           </View>
         }
@@ -210,7 +277,7 @@ export default function PlanScreen() {
                 align="center"
                 style={styles.summaryText}>
                 {t('plan.summaryDays', {
-                  days: formatCount(t, 'days', incompleteAwrad.length),
+                  days: formatCount(t, 'days', summaryDays),
                 })}
               </Typography>
             </View>
@@ -218,13 +285,31 @@ export default function PlanScreen() {
         }
         contentContainerStyle={styles.list}
       />
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.statusScrim,
+          {height: insets.top, opacity: statusScrimOpacity},
+        ]}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  refreshError: {
+    marginHorizontal: spacing[16],
+    marginBottom: spacing[12],
+  },
   container: {flex: 1, backgroundColor: colors.background},
   list: {paddingBottom: spacing[24]},
+  statusScrim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: colors.background,
+  },
   header: {
     paddingHorizontal: spacing[20],
     paddingBottom: spacing[12],

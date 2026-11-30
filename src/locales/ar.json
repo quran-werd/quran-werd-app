@@ -14,6 +14,11 @@
     "legalNote": "بالمتابعة فإنك توافق على شروط الاستخدام وسياسة الخصوصية",
     "networkError": "تعذّر الاتصال بالخادم. تحقق من اتصالك بالإنترنت وحاول مرة أخرى."
   },
+  "splash": {
+    "tagline": "مراجعة يومية، حفظ ثابت",
+    "taglineStart": "مراجعة يومية",
+    "taglineEnd": "حـفــظ ثـابــت"
+  },
   "home": {
     "title": "الورد الحالي",
     "greeting": "السلام عليكم",
@@ -38,7 +43,10 @@
       "ayahCount": "عدد الآيات",
       "juz": "الجزء",
       "page": "الصفحة"
-    }
+    },
+    "restDayPill": "يوم راحة",
+    "restDayMessage": "اليوم ليس من أيام مراجعتك · وردك القادم يوم {{day}}",
+    "reviseAnyway": "راجع الآن على أي حال"
   },
   "revision": {
     "complete": "إتمام"
@@ -57,7 +65,7 @@
     "werdOrder": "الورد {{order}}",
     "today": "اليوم",
     "modeDaily": "صفحة / يوم",
-    "modeWeekly": "صفحة / أسبوع",
+    "weeklyTotal": "{{pages}} صفحة / أسبوع",
     "dayLabels": [
       "س",
       "ح",
@@ -66,6 +74,15 @@
       "ر",
       "خ",
       "ج"
+    ],
+    "weekdays": [
+      "الأحد",
+      "الاثنين",
+      "الثلاثاء",
+      "الأربعاء",
+      "الخميس",
+      "الجمعة",
+      "السبت"
     ],
     "sectionLabel": "قائمة الأوراد",
     "completedSectionLabel": "مكتمل",
@@ -98,7 +115,10 @@
       "title": "حذف النطاق",
       "messagePrefix": "سيُحذف نطاق الآيات",
       "messageSuffix": "من سورة {{surah}} بشكل نهائي",
-      "cancel": "تراجع"
+      "cancel": "تراجع",
+      "deleting": "جاري الحذف...",
+      "error": "تعذّر حذف النطاق. حاول مرة أخرى.",
+      "networkError": "تعذّر حذف النطاق. تحقق من اتصالك بالإنترنت وحاول مرة أخرى."
     },
     "surah": {
       "verseCount": "آية {{memorized}} / {{total}}",
@@ -132,6 +152,9 @@
       "go": "انتقل",
       "jumpInvalid": "إدخال غير صحيح",
       "jumpInvalidMessage": "يرجى إدخال رقم صفحة صحيح"
+    },
+    "rangeCard": {
+      "surahTitle": "سورة {{surah}}"
     }
   },
   "common": {
@@ -154,7 +177,8 @@
     "restartRequired": "يجب إعادة تشغيل التطبيق لتطبيق التغييرات",
     "language": "اللغة",
     "arabic": "العربية",
-    "english": "English"
+    "english": "English",
+    "close": "إغلاق"
   },
   "rtl": {
     "enabledTitle": "تم تفعيل RTL",
@@ -190,10 +214,16 @@
   "profile": {
     "title": "الملف الشخصي",
     "nameLabel": "الاسم",
-    "namePlaceholder": "اكتب اسمك",
     "emailLabel": "البريد الإلكتروني",
     "save": "حفظ",
-    "nameRequired": "الاسم مطلوب"
+    "firstNamePlaceholder": "الاسم الأول",
+    "fatherNamePlaceholder": "اسم الأب",
+    "firstNameRequired": "اكتب اسمك الأول",
+    "lineageLabel": "بن أو بنت",
+    "lineage": {
+      "bin": "بن",
+      "bint": "بنت"
+    }
   },
   "counts": {
     "verses": {
@@ -236,5 +266,29 @@
       "many": "{{n}} يومًا",
       "other": "{{n}} يوم"
     }
+  },
+  "nameSheet": {
+    "title": "شو اسمك؟",
+    "subtitle": "حتى نناديك باسمك في وردك اليومي",
+    "hint": "اسم الأب اختياري، ويمكنك تعديل الاسم لاحقاً من الإعدادات",
+    "later": "لاحقاً"
+  },
+  "errors": {
+    "timeoutHint": "يبدو أن الخدمة تحتاج لحظات لتعمل. حاول مرة أخرى بعد قليل.",
+    "networkHint": "تحقق من اتصالك بالإنترنت وحاول مرة أخرى.",
+    "saveRanges": "تعذّر حفظ النطاقات",
+    "deleteRange": "تعذّر حذف النطاق",
+    "loadMemorizations": "تعذّر تحميل محفوظاتك",
+    "loadPlan": "تعذّر تحميل خطتك",
+    "generatePlan": "تعذّر إنشاء الخطة",
+    "updatePlan": "تعذّر تحديث الخطة",
+    "loadWerd": "تعذّر تحميل ورد اليوم",
+    "completeWerd": "تعذّر تسجيل إنهاء الورد",
+    "updateName": "تعذّر حفظ الاسم",
+    "signIn": "تعذّر تسجيل الدخول",
+    "loadUser": "تعذّر تحميل بيانات حسابك",
+    "tryAgain": "حاول مرة أخرى.",
+    "signInInProgress": "تسجيل الدخول جارٍ بالفعل، انتظر لحظة.",
+    "playServicesMissing": "خدمات Google غير متوفرة على هذا الجهاز. حدّثها وحاول مرة أخرى."
   }
 }

@@ -1,5 +1,8 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {buildMushafLocalStore} from '../services/mushafLocalStore';
+import {
+  buildMushafLocalStore,
+  needsMushafOrFontDownload,
+} from '../services/mushafLocalStore';
 import {
   MushafLocalStoreBuildProgress,
   MushafLocalStoreData,
@@ -10,6 +13,12 @@ interface UseMushafLocalStoreResult {
   progress: MushafLocalStoreBuildProgress | null;
   isReady: boolean;
   isDownloading: boolean;
+  /**
+   * `null` until the fast cache check finishes. `false` means page data and
+   * this font version are already on disk (the download popup must stay
+   * hidden). `true` means a download or rebuild is required.
+   */
+  needsDownload: boolean | null;
   error: string | null;
   retry: () => void;
 }
@@ -24,6 +33,7 @@ export function useMushafLocalStore(): UseMushafLocalStoreResult {
     null,
   );
   const [error, setError] = useState<string | null>(null);
+  const [needsDownload, setNeedsDownload] = useState<boolean | null>(null);
   const [attempt, setAttempt] = useState(0);
   const isMounted = useRef(true);
 
@@ -36,6 +46,19 @@ export function useMushafLocalStore(): UseMushafLocalStoreResult {
 
   useEffect(() => {
     setError(null);
+
+    needsMushafOrFontDownload()
+      .then(needed => {
+        if (isMounted.current) {
+          setNeedsDownload(needed);
+        }
+      })
+      .catch(() => {
+        if (isMounted.current) {
+          // If the check itself fails, show the popup rather than flash-hide.
+          setNeedsDownload(true);
+        }
+      });
 
     buildMushafLocalStore({
       onProgress: nextProgress => {
@@ -67,6 +90,7 @@ export function useMushafLocalStore(): UseMushafLocalStoreResult {
     progress,
     isReady: store !== null,
     isDownloading: store === null && error === null,
+    needsDownload,
     error,
     retry,
   };

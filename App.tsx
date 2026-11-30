@@ -20,6 +20,7 @@ import {
 } from '@expo-google-fonts/cairo';
 import {Amiri_400Regular, Amiri_700Bold} from '@expo-google-fonts/amiri';
 import {AmiriQuran_400Regular} from '@expo-google-fonts/amiri-quran';
+import {ReemKufi_700Bold} from '@expo-google-fonts/reem-kufi';
 import RootNavigator, {linking} from './src/navigation';
 import SplashGate from './src/screens/SplashScreen/SplashGate';
 import MushafLocalStoreGate from './src/components/MushafLocalStoreGate';
@@ -55,6 +56,7 @@ function AppContent(): React.JSX.Element {
     Amiri_400Regular,
     Amiri_700Bold,
     AmiriQuran_400Regular,
+    ReemKufi_700Bold,
     // Mushaf surah header frame + surah-name glyphs (from QUL, qul.tarteel.ai).
     SurahHeaderFrame: require('./assets/fonts/surah-header/quran-common.ttf'),
     SurahNames: require('./assets/fonts/surah-header/surah-name-v4.ttf'),
