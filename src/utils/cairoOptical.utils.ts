@@ -1,4 +1,5 @@
 import {PixelRatio} from 'react-native';
+import {CAIRO_BOLD_INITIAL_INK} from './cairoInitialInk.generated';
 
 /**
  * Optical vertical centring for Cairo text.
@@ -25,12 +26,39 @@ export function cairoOpticalOffsetY(
   fontSize: number,
   lineHeight: number,
   pixelRatio: number = PixelRatio.get(),
+  middleEm: number = CAIRO_BODY_MIDDLE_EM,
 ): number {
   const sizePx = fontSize * pixelRatio;
   const ascent = Math.ceil(CAIRO_ASCENT_EM * sizePx);
   const descent = Math.ceil(CAIRO_DESCENT_EM * sizePx);
   const linePx = Math.ceil(lineHeight * pixelRatio);
   const baseline = ascent + Math.ceil((linePx - ascent - descent) / 2);
-  const bodyMiddle = baseline - CAIRO_BODY_MIDDLE_EM * sizePx;
+  const bodyMiddle = baseline - middleEm * sizePx;
   return (linePx / 2 - bodyMiddle) / pixelRatio;
+}
+
+/**
+ * translate (dp) that puts the *ink* of a single Cairo Bold letter (an
+ * avatar initial) on the centre of its `lineHeight`-tall, centred text box.
+ *
+ * Letters differ a lot: «م» hangs below the baseline, «أ» rises far above
+ * the letter body, Latin capitals sit on it. So the offset comes from each
+ * glyph's real ink box (see cairoInitialInk.generated.ts); unknown
+ * characters fall back to the letter-body middle.
+ */
+export function cairoInitialOffset(
+  letter: string,
+  fontSize: number,
+  lineHeight: number,
+  pixelRatio: number = PixelRatio.get(),
+): {x: number; y: number} {
+  const ink = CAIRO_BOLD_INITIAL_INK[letter];
+  if (!ink) {
+    return {x: 0, y: cairoOpticalOffsetY(fontSize, lineHeight, pixelRatio)};
+  }
+  const [dx, cy] = ink;
+  return {
+    x: (-dx / 1000) * fontSize,
+    y: cairoOpticalOffsetY(fontSize, lineHeight, pixelRatio, cy / 1000),
+  };
 }

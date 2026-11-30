@@ -17,6 +17,7 @@ import Svg, {Path} from 'react-native-svg';
 import ScreenTitle from '../../components/shared/ScreenTitle';
 import Typography from '../../components/shared/Typography';
 import Button from '../../components/shared/Button';
+import AvatarInitial from '../../components/shared/AvatarInitial';
 import SettingsCard from '../SettingsScreen/components/SettingsCard';
 import Divider from '../SettingsScreen/components/Divider';
 import {colors} from '../../styles/colors';
@@ -117,13 +118,7 @@ export default function ProfileScreen() {
             start={{x: 0, y: 0}}
             end={{x: 1, y: 1}}
             style={styles.avatar}>
-            <Typography
-              family="cairo"
-              weight="bold"
-              color="primary"
-              style={styles.avatarInitial}>
-              {initial}
-            </Typography>
+            <AvatarInitial letter={initial} fontSize={34} />
           </LinearGradient>
         </View>
 
@@ -247,10 +242,6 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(196,154,60,0.3)',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  avatarInitial: {
-    fontSize: 34,
-    lineHeight: 44,
   },
   field: {
     paddingVertical: spacing[12],

@@ -7,6 +7,7 @@ import type {RootStackParamList} from '../../../navigation';
 import {LinearGradient} from 'expo-linear-gradient';
 import Svg, {Path} from 'react-native-svg';
 import Typography from '../../../components/shared/Typography';
+import AvatarInitial from '../../../components/shared/AvatarInitial';
 import SettingsCard from './SettingsCard';
 import {colors} from '../../../styles/colors';
 import {radius} from '../../../styles/radius';
@@ -55,13 +56,7 @@ export default function UserCard({user}: UserCardProps) {
           start={{x: 0, y: 0}}
           end={{x: 1, y: 1}}
           style={styles.avatar}>
-          <Typography
-            family="cairo"
-            weight="bold"
-            color="primary"
-            variant="subtitle">
-            {initial}
-          </Typography>
+          <AvatarInitial letter={initial} fontSize={20} />
         </LinearGradient>
         <View style={styles.userTextWrap}>
           <Typography family="cairo" weight="bold" variant="body">
