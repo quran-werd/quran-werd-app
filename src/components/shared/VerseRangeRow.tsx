@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
+  I18nManager,
   View,
   Text,
   StyleSheet,
@@ -204,7 +205,12 @@ const styles = StyleSheet.create({
     color: colors.dimmedForeground,
     includeFontPadding: false,
     textAlignVertical: 'center',
-    textAlign: 'right',
+    // Physically right-aligned in both layout directions. On Android (RN
+    // 0.79) `textAlign: 'right'` inside an RTL layout resolves to the
+    // *opposite* edge for RTL script, which pushed the ayah to the left.
+    // Natural alignment ('auto') already starts RTL text at the right there;
+    // in an LTR layout 'right' is the physical right edge.
+    textAlign: I18nManager.isRTL ? 'auto' : 'right',
     writingDirection: 'rtl',
   },
   measure: {
