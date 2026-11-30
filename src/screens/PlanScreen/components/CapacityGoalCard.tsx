@@ -31,6 +31,8 @@ const DAY_INDEXES = [6, 0, 1, 2, 3, 4, 5]; // Sat..Fri, matching س ح ن ث ر 
 const PER_DAY_LABEL_SIZE = 9;
 const DAY_LETTER_SIZE = 10;
 const DAY_TEXT_LINE_HEIGHT = 20;
+// The capacity field and the «تحديث الخطة» button share one height.
+const FIELD_HEIGHT = 50;
 
 function FilterIcon({color}: {color: string}) {
   return (
@@ -106,6 +108,9 @@ export default function CapacityGoalCard() {
                   : 'rgba(196,154,60,0.2)',
               },
             ]}>
+            {/* One field: the number, its unit, then (after a thin divider)
+                the days toggle icon at the field's end. Tapping the unit or
+                the icon toggles the day picker, as the old pill did. */}
             <TextInput
               style={styles.capacityInput}
               value={toArabicNumerals(displayValue)}
@@ -114,21 +119,23 @@ export default function CapacityGoalCard() {
             />
             <Pressable
               onPress={toggleDays}
-              style={[
-                styles.modeToggle,
-                daysOpen ? styles.modeToggleWeekly : styles.modeToggleDaily,
-              ]}>
-              <Typography
-                family="cairo"
-                style={{
-                  fontSize: 12,
-                  color: daysOpen ? colors.primary : colors.mutedForeground,
-                }}>
+              accessibilityRole="button"
+              accessibilityState={{expanded: daysOpen}}
+              style={styles.fieldToggle}>
+              <Typography family="cairo" style={styles.unitLabel}>
                 {t('plan.modeDaily')}
               </Typography>
-              <FilterIcon
-                color={daysOpen ? colors.primary : colors.mutedForeground}
-              />
+              <View style={styles.fieldSpacer} />
+              <View style={styles.fieldDivider} />
+              <View
+                style={[
+                  styles.fieldIconCell,
+                  daysOpen && styles.fieldIconCellActive,
+                ]}>
+                <FilterIcon
+                  color={daysOpen ? colors.primary : 'rgba(196,154,60,0.75)'}
+                />
+              </View>
             </Pressable>
           </View>
           <Pressable
@@ -264,39 +271,53 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   capacityInputWrap: {
+    flex: 1,
+    height: FIELD_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing[8],
-    paddingVertical: spacing[12],
-    paddingHorizontal: spacing[10],
+    paddingStart: spacing[12],
     borderRadius: radius.xxs,
     backgroundColor: 'rgba(8,14,24,0.7)',
     borderWidth: 1,
+    overflow: 'hidden',
   },
   capacityInput: {
-    width: 36,
-    fontSize: 14,
+    minWidth: 22,
+    height: '100%',
+    fontSize: 17,
     fontWeight: '700',
     color: colors.foreground,
     textAlign: 'center',
     padding: 0,
   },
-  modeToggle: {
+  fieldToggle: {
+    flex: 1,
+    height: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingVertical: spacing[4],
-    paddingHorizontal: spacing[8],
-    borderRadius: 7,
-    borderWidth: 1,
   },
-  modeToggleDaily: {
-    backgroundColor: colors.mutedTintFaint,
-    borderColor: 'rgba(138,154,184,0.2)',
+  unitLabel: {
+    fontSize: 12,
+    lineHeight: 20,
+    marginStart: spacing[8],
+    color: colors.mutedForeground,
   },
-  modeToggleWeekly: {
-    backgroundColor: 'rgba(196,154,60,0.12)',
-    borderColor: 'rgba(196,154,60,0.4)',
+  fieldSpacer: {
+    flex: 1,
+  },
+  fieldDivider: {
+    width: 1,
+    height: 26,
+    backgroundColor: 'rgba(196,154,60,0.2)',
+  },
+  fieldIconCell: {
+    width: 46,
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fieldIconCellActive: {
+    backgroundColor: 'rgba(196,154,60,0.1)',
   },
   updateButton: {
     borderRadius: radius.xxs,
@@ -309,9 +330,10 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   updateButtonGradient: {
-    paddingVertical: spacing[14] - 1,
-    paddingHorizontal: spacing[12],
+    height: FIELD_HEIGHT,
+    paddingHorizontal: spacing[14],
     alignItems: 'center',
+    justifyContent: 'center',
   },
   updateButtonBusy: {
     opacity: 0.7,
@@ -324,9 +346,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(61,166,90,0.12)',
     borderWidth: 1,
     borderColor: 'rgba(61,166,90,0.35)',
-    paddingVertical: spacing[14] - 1,
-    paddingHorizontal: spacing[12],
+    height: FIELD_HEIGHT,
+    paddingHorizontal: spacing[14],
     alignItems: 'center',
+    justifyContent: 'center',
   },
   updateButtonText: {
     color: colors.background,
