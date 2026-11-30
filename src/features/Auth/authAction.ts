@@ -24,6 +24,7 @@ import {setAuthToken, clearAuthToken} from '../../services/werdApi';
 import axios from 'axios';
 import {ApiError} from '../../types/api.types';
 import {describeApiError} from '../../utils/apiError.utils';
+import {cleanNamePart, type NameParts} from '../../utils/userName.utils';
 import i18n from '../../i18n';
 import {
   saveAuthData,
@@ -192,9 +193,13 @@ export const restoreSession = createAsyncThunk(
 
 export const updateUserName = createAsyncThunk(
   `${slicesNames.auth}/updateUserName`,
-  async (name: string, {rejectWithValue}) => {
+  async (parts: NameParts, {rejectWithValue}) => {
     try {
-      const user = await updateMe(name.trim());
+      const user = await updateMe({
+        firstName: cleanNamePart(parts.firstName),
+        lineage: parts.lineage,
+        fatherName: cleanNamePart(parts.fatherName),
+      });
       await saveStoredUser(user);
       return user;
     } catch (error: unknown) {

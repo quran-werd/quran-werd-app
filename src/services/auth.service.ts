@@ -2,7 +2,11 @@ import {werdApiRequest, setAuthToken, clearAuthToken} from './werdApi';
 
 export type User = {
   _id: string;
+  /** Display name; composed by the server from the parts below when set. */
   name: string;
+  firstName?: string | null;
+  fatherName?: string | null;
+  lineage?: 'bin' | 'bint' | null;
   email: string;
   createdAt: string;
 };
@@ -33,6 +37,12 @@ export const getMe = async (): Promise<User> => {
   return werdApiRequest<User>('/auth/me');
 };
 
-export const updateMe = async (name: string): Promise<User> => {
-  return werdApiRequest<User>('/auth/me', {method: 'PATCH', data: {name}});
+export type UpdateMeBody = {
+  firstName: string;
+  lineage: 'bin' | 'bint';
+  fatherName: string;
+};
+
+export const updateMe = async (body: UpdateMeBody): Promise<User> => {
+  return werdApiRequest<User>('/auth/me', {method: 'PATCH', data: body});
 };

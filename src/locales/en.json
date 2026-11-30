@@ -225,10 +225,16 @@
   "profile": {
     "title": "Profile",
     "nameLabel": "Name",
-    "namePlaceholder": "Enter your name",
     "emailLabel": "Email",
     "save": "Save",
-    "nameRequired": "Name is required"
+    "firstNamePlaceholder": "First name",
+    "fatherNamePlaceholder": "Father's name",
+    "firstNameRequired": "Please enter your first name",
+    "lineageLabel": "Son or daughter of",
+    "lineage": {
+      "bin": "son of",
+      "bint": "daughter of"
+    }
   },
   "counts": {
     "verses": {

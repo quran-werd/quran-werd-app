@@ -26,9 +26,17 @@ import {fontFamilies} from '../../styles/typography';
 import {useAppDispatch, useAppSelector} from '../../store/hooks';
 import {selectUser} from '../../features/Auth/authSlice';
 import {updateUserName} from '../../features/Auth/authAction';
-
-// Must match the server's limit on PATCH /auth/me.
-const MAX_NAME_LENGTH = 50;
+import {
+  MAX_NAME_PART_LENGTH,
+  type Lineage,
+  type NameParts,
+  cleanNamePart,
+  composeName,
+  namePartsFromUser,
+  sameNameParts,
+  withNameDirection,
+} from '../../utils/userName.utils';
+import LineageWheel, {WHEEL_ITEM_HEIGHT} from './components/LineageWheel';
 
 // Points "back": left in LTR, right in RTL.
 function BackIcon() {
@@ -51,32 +59,40 @@ function BackIcon() {
 }
 
 export default function ProfileScreen() {
-  const {t} = useTranslation();
+  const {t, i18n} = useTranslation();
   const navigation = useNavigation();
   const dispatch = useAppDispatch();
   const insets = useSafeAreaInsets();
   const user = useAppSelector(selectUser);
 
-  const [name, setName] = useState(user?.name ?? '');
+  const [parts, setParts] = useState<NameParts>(() => namePartsFromUser(user));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const trimmed = name.trim();
-  const unchanged = trimmed === (user?.name ?? '').trim();
-  const initial = trimmed[0] ?? user?.name?.trim()?.[0] ?? 'و';
+  const firstName = cleanNamePart(parts.firstName);
+  const lineageWord = (lineage: Lineage) => t(`profile.lineage.${lineage}`);
+  const preview = withNameDirection(
+    composeName(parts, lineageWord),
+    i18n.dir() === 'rtl',
+  );
+  // A user who never saved the parts (legacy `name` only) can save the
+  // prefilled parts as they are.
+  const unchanged =
+    Boolean(user?.firstName) && sameNameParts(parts, namePartsFromUser(user));
+  const initial = firstName[0] ?? user?.name?.trim()?.[0] ?? 'و';
 
-  const handleChange = (value: string) => {
-    setName(value);
+  const update = (patch: Partial<NameParts>) => {
+    setParts(prev => ({...prev, ...patch}));
     setError(null);
   };
 
   const handleSave = async () => {
-    if (!trimmed) {
-      setError(t('profile.nameRequired'));
+    if (!firstName) {
+      setError(t('profile.firstNameRequired'));
       return;
     }
     setSaving(true);
-    const result = await dispatch(updateUserName(trimmed));
+    const result = await dispatch(updateUserName(parts));
     setSaving(false);
     if (updateUserName.fulfilled.match(result)) {
       navigation.goBack();
@@ -124,18 +140,48 @@ export default function ProfileScreen() {
             <Typography family="cairo" style={styles.fieldLabel}>
               {t('profile.nameLabel')}
             </Typography>
-            <TextInput
-              value={name}
-              onChangeText={handleChange}
-              placeholder={t('profile.namePlaceholder')}
-              placeholderTextColor={colors.mutedForeground}
-              maxLength={MAX_NAME_LENGTH}
-              autoCapitalize="words"
-              returnKeyType="done"
-              onSubmitEditing={handleSave}
-              selectionColor={colors.primary}
-              style={styles.input}
-            />
+            {/* Reads in order: first name, بن/بنت, father's name. */}
+            <View style={styles.nameRow}>
+              <TextInput
+                value={parts.firstName}
+                onChangeText={value => update({firstName: value})}
+                placeholder={t('profile.firstNamePlaceholder')}
+                placeholderTextColor={colors.mutedForeground}
+                maxLength={MAX_NAME_PART_LENGTH}
+                autoCapitalize="words"
+                returnKeyType="next"
+                editable={!saving}
+                selectionColor={colors.primary}
+                accessibilityLabel={t('profile.firstNamePlaceholder')}
+                style={[styles.input, styles.nameInput]}
+              />
+              <LineageWheel
+                value={parts.lineage}
+                onChange={lineage => update({lineage})}
+                disabled={saving}
+              />
+              <TextInput
+                value={parts.fatherName}
+                onChangeText={value => update({fatherName: value})}
+                placeholder={t('profile.fatherNamePlaceholder')}
+                placeholderTextColor={colors.mutedForeground}
+                maxLength={MAX_NAME_PART_LENGTH}
+                autoCapitalize="words"
+                returnKeyType="done"
+                onSubmitEditing={handleSave}
+                editable={!saving}
+                selectionColor={colors.primary}
+                accessibilityLabel={t('profile.fatherNamePlaceholder')}
+                style={[styles.input, styles.nameInput]}
+              />
+            </View>
+            <Typography
+              family="amiriBold"
+              color="primary"
+              align="center"
+              style={styles.namePreview}>
+              {preview || ' '}
+            </Typography>
           </View>
           <Divider />
           <View style={styles.field}>
@@ -162,7 +208,7 @@ export default function ProfileScreen() {
           title={t('profile.save')}
           onPress={handleSave}
           loading={saving}
-          disabled={unchanged || !trimmed}
+          disabled={unchanged || !firstName}
           fullWidth
           style={styles.saveButton}
         />
@@ -241,6 +287,24 @@ const styles = StyleSheet.create({
     borderColor: colors.goldBorderStrong,
     backgroundColor: colors.insetSubCard,
     textAlign: I18nManager.isRTL ? 'right' : 'left',
+  },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[8],
+    marginTop: spacing[4],
+  },
+  nameInput: {
+    flex: 1,
+    minWidth: 0,
+    height: WHEEL_ITEM_HEIGHT,
+    paddingVertical: 0,
+    textAlign: 'center',
+  },
+  namePreview: {
+    fontSize: 18,
+    lineHeight: 30,
+    marginTop: spacing[2],
   },
   email: {
     fontSize: 14,
