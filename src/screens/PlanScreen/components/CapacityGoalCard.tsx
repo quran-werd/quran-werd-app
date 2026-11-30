@@ -21,8 +21,16 @@ import {radius} from '../../../styles/radius';
 import {spacing} from '../../../styles/spacing';
 import {usePlanCapacity} from '../hooks/usePlanCapacity';
 import {toArabicNumerals} from '../../../content';
+import {cairoOpticalOffsetY} from '../../../utils/cairoOptical.utils';
 
 const DAY_INDEXES = [6, 0, 1, 2, 3, 4, 5]; // Sat..Fri, matching س ح ن ث ر خ ج
+
+// The «٧ صفحة / أسبوع» label and the day letters are centred by their Cairo
+// line boxes, which sit the visible Arabic letters ~1-2dp low next to the
+// round day buttons. Shift both so the letters' visual middle is on centre.
+const PER_DAY_LABEL_SIZE = 9;
+const DAY_LETTER_SIZE = 10;
+const DAY_TEXT_LINE_HEIGHT = 20;
 
 function FilterIcon({color}: {color: string}) {
   return (
@@ -209,7 +217,7 @@ export default function CapacityGoalCard() {
                         family="cairo"
                         weight="bold"
                         style={{
-                          fontSize: 10,
+                          ...styles.dayLetter,
                           color: active
                             ? colors.background
                             : colors.mutedForeground,
@@ -361,8 +369,26 @@ const styles = StyleSheet.create({
     borderColor: colors.mutedBorderSubtle,
   },
   perDayLabel: {
-    fontSize: 9,
+    fontSize: PER_DAY_LABEL_SIZE,
+    lineHeight: DAY_TEXT_LINE_HEIGHT,
     color: colors.primary,
     flexShrink: 0,
+    transform: [
+      {
+        translateY: cairoOpticalOffsetY(
+          PER_DAY_LABEL_SIZE,
+          DAY_TEXT_LINE_HEIGHT,
+        ),
+      },
+    ],
+  },
+  dayLetter: {
+    fontSize: DAY_LETTER_SIZE,
+    lineHeight: DAY_TEXT_LINE_HEIGHT,
+    transform: [
+      {
+        translateY: cairoOpticalOffsetY(DAY_LETTER_SIZE, DAY_TEXT_LINE_HEIGHT),
+      },
+    ],
   },
 });
