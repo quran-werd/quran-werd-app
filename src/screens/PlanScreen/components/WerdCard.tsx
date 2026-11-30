@@ -2,14 +2,10 @@ import React, {useState} from 'react';
 import {View, StyleSheet, Pressable, Platform} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {LinearGradient} from 'expo-linear-gradient';
-import Animated, {
-  FadeInDown,
-  FadeIn,
-  FadeOut,
-  LinearTransition,
-} from 'react-native-reanimated';
+import Animated, {FadeInDown} from 'react-native-reanimated';
 import Typography from '../../../components/shared/Typography';
 import RangeCard from '../../../components/shared/RangeCard';
+import ExpandableSection from '../../../components/shared/ExpandableSection';
 import AnimatedChevron from '../../../components/shared/icons/AnimatedChevron';
 import {colors} from '../../../styles/colors';
 import {radius} from '../../../styles/radius';
@@ -40,9 +36,10 @@ export default function WerdCard({
   const [open, setOpen] = useState(false);
 
   return (
-    <Animated.View
-      entering={FadeInDown.delay(index * 40).duration(250)}
-      layout={LinearTransition}>
+    // No `layout` transition here: the expanding card changes height every
+    // frame, and a LinearTransition on each list item re-animated the cards
+    // below on every frame, so they lagged and slid after the card stopped.
+    <Animated.View entering={FadeInDown.delay(index * 40).duration(250)}>
       <View
         style={[
           styles.werdCard,
@@ -132,19 +129,16 @@ export default function WerdCard({
           </View>
           <AnimatedChevron expanded={open} />
         </Pressable>
-        {open ? (
-          <Animated.View
-            entering={FadeIn.duration(280)}
-            exiting={FadeOut.duration(200)}
-            style={styles.werdExpanded}>
+        <ExpandableSection expanded={open}>
+          <View style={styles.werdExpanded}>
             <RangeCard
               surahNumber={werd.surah}
               startVerse={werd.range.from}
               endVerse={werd.range.to}
               showFooter={false}
             />
-          </Animated.View>
-        ) : null}
+          </View>
+        </ExpandableSection>
       </View>
     </Animated.View>
   );

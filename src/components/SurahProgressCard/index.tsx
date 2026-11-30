@@ -1,16 +1,11 @@
-import React, {useCallback, useMemo, useRef, useState} from 'react';
-import {View, Pressable, StyleSheet, LayoutChangeEvent} from 'react-native';
+import React, {useCallback, useMemo, useState} from 'react';
+import {View, Pressable, StyleSheet} from 'react-native';
 import {useTranslation} from 'react-i18next';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
 import {LinearGradient} from 'expo-linear-gradient';
 import Typography from '../shared/Typography';
 import RangeCard from '../shared/RangeCard';
 import AnimatedChevron from '../shared/icons/AnimatedChevron';
+import ExpandableSection from '../shared/ExpandableSection';
 import {colors} from '../../styles/colors';
 import {radius} from '../../styles/radius';
 import {shadows} from '../../styles/shadows';
@@ -21,16 +16,7 @@ import {
   getMemorizedPercentageFromRanges,
   getMemorizedVersesCountFromRanges,
 } from '../../utils/helpers.utils';
-import {
-  SURAH_CARD_TOGGLE_MS,
-  shouldCommitMeasuredHeight,
-  targetExpandHeight,
-} from '../../utils/expandableHeight.utils';
-
-const TOGGLE_ANIM = {
-  duration: SURAH_CARD_TOGGLE_MS,
-  easing: Easing.inOut(Easing.cubic),
-};
+import {SURAH_CARD_TOGGLE_MS} from '../../utils/expandableHeight.utils';
 
 interface SurahProgressCardProps {
   ranges: MemorizationVerseRange[];
@@ -48,9 +34,6 @@ export default function SurahProgressCard({
   deletingRange = null,
 }: SurahProgressCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [contentMounted, setContentMounted] = useState(false);
-  const measuredHeightRef = useRef(0);
-  const height = useSharedValue(0);
   const {t} = useTranslation();
 
   const progressPercentage = useMemo(
@@ -65,39 +48,9 @@ export default function SurahProgressCard({
 
   const surahInfo = useMemo(() => SURAHS_INFO[surahNumber - 1], [surahNumber]);
 
-  const animateTo = useCallback((expanded: boolean, measured: number) => {
-    height.value = withTiming(
-      targetExpandHeight(expanded, measured),
-      TOGGLE_ANIM,
-    );
-  }, [height]);
-
-  const onContentLayout = useCallback(
-    (event: LayoutChangeEvent) => {
-      const next = event.nativeEvent.layout.height;
-      if (!shouldCommitMeasuredHeight(measuredHeightRef.current, next)) {
-        return;
-      }
-      measuredHeightRef.current = next;
-      if (isExpanded) {
-        animateTo(true, next);
-      }
-    },
-    [animateTo, isExpanded],
-  );
-
   const toggleExpanded = useCallback(() => {
-    const next = !isExpanded;
-    if (next) {
-      setContentMounted(true);
-    }
-    setIsExpanded(next);
-    animateTo(next, measuredHeightRef.current);
-  }, [animateTo, isExpanded]);
-
-  const expanderStyle = useAnimatedStyle(() => ({
-    height: height.value,
-  }));
+    setIsExpanded(prev => !prev);
+  }, []);
 
   const isThisRange = (range: MemorizationVerseRange) =>
     !!deletingRange &&
@@ -165,11 +118,9 @@ export default function SurahProgressCard({
         />
       </View>
 
-      <Animated.View
-        style={[styles.expander, expanderStyle]}
-        pointerEvents={isExpanded ? 'auto' : 'none'}>
-        {contentMounted && ranges.length > 0 ? (
-          <View style={styles.expandedContent} onLayout={onContentLayout}>
+      <ExpandableSection expanded={isExpanded && ranges.length > 0}>
+        {ranges.length > 0 ? (
+          <View style={styles.expandedContent}>
             <View style={styles.expandedDivider} />
             {ranges.map(range => (
               <RangeCard
@@ -186,7 +137,7 @@ export default function SurahProgressCard({
             ))}
           </View>
         ) : null}
-      </Animated.View>
+      </ExpandableSection>
     </View>
   );
 }
@@ -232,14 +183,7 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: radius.full,
   },
-  expander: {
-    overflow: 'hidden',
-  },
   expandedContent: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
     paddingHorizontal: 16,
     paddingBottom: 12,
     gap: 8,

@@ -105,12 +105,16 @@ function useFittedVerseText(text: string, width: number) {
     [text, width, probe, display],
   );
 
-  return {probe, display, onTextLayout};
+  const fitted = width > 0 && doneKeyRef.current === `${width}|${text}`;
+  return {probe, display, fitted, onTextLayout};
 }
 
 function VersePreview({text}: {text: string}) {
   const [width, setWidth] = useState(0);
-  const {probe, display, onTextLayout} = useFittedVerseText(text, width);
+  const {probe, display, fitted, onTextLayout} = useFittedVerseText(
+    text,
+    width,
+  );
 
   return (
     <View
@@ -129,7 +133,9 @@ function VersePreview({text}: {text: string}) {
           {probe}
         </Text>
       ) : null}
-      <Text style={styles.text} numberOfLines={1}>
+      {/* Hidden until the ellipsis search settles, so the line doesn't
+          visibly re-flow a few times while the card is opening. */}
+      <Text style={[styles.text, !fitted && styles.hidden]} numberOfLines={1}>
         {display}
       </Text>
     </View>
@@ -154,7 +160,10 @@ export default function VerseRangeRow({
       <Typography family="cairo" style={[styles.label, styles.opticalNudge]}>
         {label}
       </Typography>
-      {text ? <VersePreview text={text} /> : null}
+      {/* The text slot always reserves its 40dp line, so a row keeps the
+          same height before and after the ayah text arrives. Otherwise the
+          card grew mid-animation and the expand jumped a second time. */}
+      {text ? <VersePreview text={text} /> : <View style={styles.textWrap} />}
     </View>
   );
 }
@@ -191,8 +200,12 @@ const styles = StyleSheet.create({
   },
   textWrap: {
     flex: 1,
+    minHeight: VERSE_PREVIEW_LINE_HEIGHT,
     justifyContent: 'center',
     overflow: 'visible',
+  },
+  hidden: {
+    opacity: 0,
   },
   // Amiri Quran typo metrics need a 40px line (see versePreview.utils.ts).
   // includeFontPadding is off so Android doesn't shrink the box and clip marks.
