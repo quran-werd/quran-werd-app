@@ -8,6 +8,11 @@ import {
   TextLayoutEventData,
 } from 'react-native';
 import {useTranslation} from 'react-i18next';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import {colors} from '../../styles/colors';
 import {radius} from '../../styles/radius';
 import {fontFamilies} from '../../styles/typography';
@@ -37,6 +42,9 @@ interface SearchState {
 function useFittedVerseText(text: string, width: number) {
   const [probe, setProbe] = useState(text);
   const [display, setDisplay] = useState(text);
+  // State (not just the ref) so the row re-renders when fitting finishes even
+  // if the full text already fits and `display` doesn't change.
+  const [fittedKey, setFittedKey] = useState('');
   const searchRef = useRef<SearchState | null>(null);
   const doneKeyRef = useRef('');
   const lastEventRef = useRef('');
@@ -72,6 +80,7 @@ function useFittedVerseText(text: string, width: number) {
       if (!search || search.source !== text || search.width !== width) {
         if (!overflows) {
           doneKeyRef.current = doneKey;
+          setFittedKey(doneKey);
           if (display !== text) {
             setDisplay(text);
           }
@@ -91,6 +100,7 @@ function useFittedVerseText(text: string, width: number) {
 
       if (search.lo >= search.hi) {
         doneKeyRef.current = doneKey;
+        setFittedKey(doneKey);
         setDisplay(
           search.lo <= 0
             ? withRtlEllipsis('')
@@ -105,7 +115,7 @@ function useFittedVerseText(text: string, width: number) {
     [text, width, probe, display],
   );
 
-  const fitted = width > 0 && doneKeyRef.current === `${width}|${text}`;
+  const fitted = width > 0 && fittedKey === `${width}|${text}`;
   return {probe, display, fitted, onTextLayout};
 }
 
@@ -115,6 +125,12 @@ function VersePreview({text}: {text: string}) {
     text,
     width,
   );
+  // Fade the line in once the ellipsis search settles instead of popping it.
+  const opacity = useSharedValue(0);
+  useEffect(() => {
+    opacity.value = fitted ? withTiming(1, {duration: 160}) : 0;
+  }, [fitted, opacity]);
+  const fadeStyle = useAnimatedStyle(() => ({opacity: opacity.value}));
 
   return (
     <View
@@ -135,9 +151,9 @@ function VersePreview({text}: {text: string}) {
       ) : null}
       {/* Hidden until the ellipsis search settles, so the line doesn't
           visibly re-flow a few times while the card is opening. */}
-      <Text style={[styles.text, !fitted && styles.hidden]} numberOfLines={1}>
+      <Animated.Text style={[styles.text, fadeStyle]} numberOfLines={1}>
         {display}
-      </Text>
+      </Animated.Text>
     </View>
   );
 }
@@ -203,9 +219,6 @@ const styles = StyleSheet.create({
     minHeight: VERSE_PREVIEW_LINE_HEIGHT,
     justifyContent: 'center',
     overflow: 'visible',
-  },
-  hidden: {
-    opacity: 0,
   },
   // Amiri Quran typo metrics need a 40px line (see versePreview.utils.ts).
   // includeFontPadding is off so Android doesn't shrink the box and clip marks.

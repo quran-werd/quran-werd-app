@@ -42,6 +42,24 @@ function TrashIcon() {
   );
 }
 
+// Ayah preview text is fetched per verse from the Quran CDN. Cache it (and
+// share in-flight requests) so reopening a card, or the same verse in another
+// card, shows its text at once instead of popping in after the expand.
+const ayahPreviewCache = new Map<string, Promise<string | null>>();
+
+function loadAyahPreview(surahNumber: number, verseNumber: number) {
+  const key = `${surahNumber}:${verseNumber}`;
+  let pending = ayahPreviewCache.get(key);
+  if (!pending) {
+    pending = fetchAyahByKey(surahNumber, verseNumber).catch(() => {
+      ayahPreviewCache.delete(key);
+      return null;
+    });
+    ayahPreviewCache.set(key, pending);
+  }
+  return pending;
+}
+
 function useAyahPreview(
   surahNumber: number,
   verseNumber: number,
@@ -60,7 +78,7 @@ function useAyahPreview(
       return;
     }
     let cancelled = false;
-    fetchAyahByKey(surahNumber, verseNumber).then(value => {
+    loadAyahPreview(surahNumber, verseNumber).then(value => {
       if (!cancelled) {
         setText(value);
       }
