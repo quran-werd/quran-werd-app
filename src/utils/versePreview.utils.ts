@@ -32,6 +32,58 @@ export function withRtlEllipsis(prefix: string): string {
 }
 
 /**
+ * Step-by-step search for the longest prefix of a too-long verse that fits on
+ * one line once the RTL ellipsis is appended. Each step either finishes or
+ * asks for one new candidate to be measured.
+ *
+ * `withRtlEllipsis` strips trailing spaces and harakat, so neighbouring prefix
+ * lengths often produce the *same* candidate string. Measuring on screen means
+ * rendering the candidate and waiting for onTextLayout, and React (correctly)
+ * skips a render when the string hasn't changed — so asking for an identical
+ * candidate would wait forever. Every measured candidate is remembered and
+ * reused, so a step only ever asks for a string that hasn't been measured.
+ */
+export interface VerseFitSearch {
+  text: string;
+  lo: number;
+  hi: number;
+  measured: Map<string, boolean>;
+}
+
+export type VerseFitStep =
+  | {done: true; value: string}
+  | {done: false; probe: string};
+
+export function startVerseFitSearch(text: string): VerseFitSearch {
+  return {text, lo: 0, hi: text.length, measured: new Map()};
+}
+
+export function recordVerseFit(
+  search: VerseFitSearch,
+  probe: string,
+  fits: boolean,
+): void {
+  search.measured.set(probe, fits);
+}
+
+export function nextVerseFitStep(search: VerseFitSearch): VerseFitStep {
+  while (search.lo < search.hi) {
+    const mid = Math.ceil((search.lo + search.hi) / 2);
+    const probe = withRtlEllipsis(search.text.slice(0, mid));
+    const fits = search.measured.get(probe);
+    if (fits === undefined) {
+      return {done: false, probe};
+    }
+    if (fits) {
+      search.lo = mid;
+    } else {
+      search.hi = mid - 1;
+    }
+  }
+  return {done: true, value: withRtlEllipsis(search.text.slice(0, search.lo))};
+}
+
+/**
  * Longest prefix of `text` that still fits once the RTL ellipsis is appended.
  * `fits` should return true when its argument paints on a single line inside
  * the available width (the full original text is tested first, without dots).
@@ -43,15 +95,12 @@ export function fitVersePreviewText(
   if (text.length === 0 || fits(text)) {
     return text;
   }
-  let lo = 0;
-  let hi = text.length;
-  while (lo < hi) {
-    const mid = Math.ceil((lo + hi) / 2);
-    if (fits(withRtlEllipsis(text.slice(0, mid)))) {
-      lo = mid;
-    } else {
-      hi = mid - 1;
+  const search = startVerseFitSearch(text);
+  for (;;) {
+    const step = nextVerseFitStep(search);
+    if (step.done) {
+      return step.value;
     }
+    recordVerseFit(search, step.probe, fits(step.probe));
   }
-  return withRtlEllipsis(text.slice(0, lo));
 }

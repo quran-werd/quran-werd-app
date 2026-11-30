@@ -1,6 +1,9 @@
 import {
   VERSE_PREVIEW_ELLIPSIS,
   fitVersePreviewText,
+  nextVerseFitStep,
+  recordVerseFit,
+  startVerseFitSearch,
   withRtlEllipsis,
 } from '../src/utils/versePreview.utils';
 
@@ -49,5 +52,65 @@ describe('fitVersePreviewText', () => {
     expect(fitVersePreviewText('abcdefghij', fitsWithin(3))).toBe(
       `${VERSE_PREVIEW_ELLIPSIS}\u200F`,
     );
+  });
+});
+
+describe('step-by-step verse fit search (on-screen measuring)', () => {
+  // Mirrors VersePreview: a candidate is only measured when the rendered
+  // string changes (React skips identical state, so no new onTextLayout).
+  function runOnScreen(text: string, fits: (value: string) => boolean) {
+    let rendered = text;
+    if (fits(rendered)) {
+      return {value: text, measurements: 1};
+    }
+    const search = startVerseFitSearch(text);
+    let measurements = 1;
+    for (let guard = 0; guard < 200; guard += 1) {
+      const step = nextVerseFitStep(search);
+      if (step.done) {
+        return {value: step.value, measurements};
+      }
+      if (step.probe === rendered) {
+        // Would wait forever for a layout event that never comes.
+        return {value: null, measurements};
+      }
+      rendered = step.probe;
+      measurements += 1;
+      recordVerseFit(search, rendered, fits(rendered));
+    }
+    return {value: null, measurements};
+  }
+
+  // Lots of trailing harakat/spaces: neighbouring prefix lengths collapse to
+  // the same ellipsised candidate. The old search re-requested that same
+  // string and stalled, leaving the ayah row blank.
+  const verse =
+    'إِنَّ ٱلَّذِينَ كَفَرُوا۟ سَوَآءٌ عَلَيْهِمْ ءَأَنذَرْتَهُمْ أَمْ لَمْ تُنذِرْهُمْ لَا يُؤْمِنُونَ';
+
+  it.each([8, 12, 17, 23, 30, 41, 55])(
+    'always finishes and matches the direct search (limit %i)',
+    limit => {
+      const fits = fitsWithin(limit);
+      const {value} = runOnScreen(verse, fits);
+      expect(value).not.toBeNull();
+      expect(value).toBe(fitVersePreviewText(verse, fits));
+    },
+  );
+
+  it('never asks to measure a candidate twice', () => {
+    for (let limit = 4; limit < verse.length; limit += 1) {
+      const fits = fitsWithin(limit);
+      const asked = new Set<string>();
+      const search = startVerseFitSearch(verse);
+      for (;;) {
+        const step = nextVerseFitStep(search);
+        if (step.done) {
+          break;
+        }
+        expect(asked.has(step.probe)).toBe(false);
+        asked.add(step.probe);
+        recordVerseFit(search, step.probe, fits(step.probe));
+      }
+    }
   });
 });

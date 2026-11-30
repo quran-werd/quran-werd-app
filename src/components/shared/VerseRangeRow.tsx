@@ -21,7 +21,10 @@ import {
   VERSE_PREVIEW_FONT_SIZE,
   VERSE_PREVIEW_LINE_HEIGHT,
   VERSE_PREVIEW_OPTICAL_NUDGE_Y,
-  withRtlEllipsis,
+  VerseFitSearch,
+  nextVerseFitStep,
+  recordVerseFit,
+  startVerseFitSearch,
 } from '../../utils/versePreview.utils';
 import Typography from './Typography';
 
@@ -31,26 +34,24 @@ interface VerseRangeRowProps {
   text: string | null;
 }
 
-interface SearchState {
-  lo: number;
-  hi: number;
-  mid: number;
-  source: string;
-  width: number;
-}
+// If the platform never reports a layout for some probe, still show the line
+// (clipped to one line) instead of leaving the row blank.
+const FIT_REVEAL_FALLBACK_MS = 600;
 
 function useFittedVerseText(text: string, width: number) {
   const [probe, setProbe] = useState(text);
   const [display, setDisplay] = useState(text);
-  // State (not just the ref) so the row re-renders when fitting finishes even
+  // State (not just a ref) so the row re-renders when fitting finishes even
   // if the full text already fits and `display` doesn't change.
   const [fittedKey, setFittedKey] = useState('');
-  const searchRef = useRef<SearchState | null>(null);
+  const searchRef = useRef<VerseFitSearch | null>(null);
+  const searchKeyRef = useRef('');
   const doneKeyRef = useRef('');
   const lastEventRef = useRef('');
 
   useEffect(() => {
     searchRef.current = null;
+    searchKeyRef.current = '';
     doneKeyRef.current = '';
     lastEventRef.current = '';
     setProbe(text);
@@ -76,43 +77,36 @@ function useFittedVerseText(text: string, width: number) {
       const firstWidth = lines[0]?.width ?? 0;
       const overflows = lines.length > 1 || firstWidth > width + 0.5;
 
-      let search = searchRef.current;
-      if (!search || search.source !== text || search.width !== width) {
-        if (!overflows) {
-          doneKeyRef.current = doneKey;
-          setFittedKey(doneKey);
-          if (display !== text) {
-            setDisplay(text);
-          }
-          return;
-        }
-        const mid = Math.ceil(text.length / 2);
-        searchRef.current = {lo: 0, hi: text.length, mid, source: text, width};
-        setProbe(withRtlEllipsis(text.slice(0, mid)));
-        return;
-      }
-
-      if (overflows) {
-        search.hi = search.mid - 1;
-      } else {
-        search.lo = search.mid;
-      }
-
-      if (search.lo >= search.hi) {
+      const finish = (value: string) => {
         doneKeyRef.current = doneKey;
         setFittedKey(doneKey);
-        setDisplay(
-          search.lo <= 0
-            ? withRtlEllipsis('')
-            : withRtlEllipsis(text.slice(0, search.lo)),
-        );
-        return;
+        setDisplay(value);
+      };
+
+      let search = searchRef.current;
+      if (!search || searchKeyRef.current !== doneKey) {
+        // First measurement is the full verse, without dots.
+        if (!overflows) {
+          finish(text);
+          return;
+        }
+        search = startVerseFitSearch(text);
+        searchRef.current = search;
+        searchKeyRef.current = doneKey;
+      } else {
+        recordVerseFit(search, probe, !overflows);
       }
 
-      search.mid = Math.ceil((search.lo + search.hi) / 2);
-      setProbe(withRtlEllipsis(text.slice(0, search.mid)));
+      // Never asks for a probe that was already measured (incl. this one),
+      // so the next setProbe always changes the text and gets a new layout.
+      const step = nextVerseFitStep(search);
+      if (step.done) {
+        finish(step.value);
+      } else {
+        setProbe(step.probe);
+      }
     },
-    [text, width, probe, display],
+    [text, width, probe],
   );
 
   const fitted = width > 0 && fittedKey === `${width}|${text}`;
@@ -127,9 +121,19 @@ function VersePreview({text}: {text: string}) {
   );
   // Fade the line in once the ellipsis search settles instead of popping it.
   const opacity = useSharedValue(0);
+  const [fallbackReveal, setFallbackReveal] = useState(false);
   useEffect(() => {
-    opacity.value = fitted ? withTiming(1, {duration: 160}) : 0;
-  }, [fitted, opacity]);
+    setFallbackReveal(false);
+    const timer = setTimeout(
+      () => setFallbackReveal(true),
+      FIT_REVEAL_FALLBACK_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [text]);
+  const visible = fitted || fallbackReveal;
+  useEffect(() => {
+    opacity.value = visible ? withTiming(1, {duration: 160}) : 0;
+  }, [visible, opacity]);
   const fadeStyle = useAnimatedStyle(() => ({opacity: opacity.value}));
 
   return (
