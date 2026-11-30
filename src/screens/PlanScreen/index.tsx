@@ -1,5 +1,10 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {View, StyleSheet, FlatList, RefreshControl} from 'react-native';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {
+  Animated,
+  View,
+  StyleSheet,
+  RefreshControl,
+} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useTranslation} from 'react-i18next';
 import Typography from '../../components/shared/Typography';
@@ -51,6 +56,15 @@ export default function PlanScreen() {
   const isSaving = useAppSelector(selectRevisionPlanSaving);
   const saveError = useAppSelector(selectRevisionPlanSaveError);
   const insets = useSafeAreaInsets();
+  // The list scrolls edge-to-edge behind the transparent status bar. Once it
+  // has scrolled, a background-coloured strip covers the status bar so card
+  // content (e.g. ayah previews) doesn't draw under the clock and icons.
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const statusScrimOpacity = scrollY.interpolate({
+    inputRange: [0, Math.max(insets.top, 1)],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  });
   const [initializing, setInitializing] = useState(true);
 
   const loadPlan = useCallback(() => {
@@ -175,8 +189,13 @@ export default function PlanScreen() {
 
   return (
     <View style={styles.container}>
-      <FlatList
+      <Animated.FlatList
         data={items}
+        onScroll={Animated.event(
+          [{nativeEvent: {contentOffset: {y: scrollY}}}],
+          {useNativeDriver: true},
+        )}
+        scrollEventThrottle={16}
         keyExtractor={item =>
           item.kind === 'sectionHeader' ? item.key : item.werd._id
         }
@@ -266,6 +285,13 @@ export default function PlanScreen() {
         }
         contentContainerStyle={styles.list}
       />
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.statusScrim,
+          {height: insets.top, opacity: statusScrimOpacity},
+        ]}
+      />
     </View>
   );
 }
@@ -277,6 +303,13 @@ const styles = StyleSheet.create({
   },
   container: {flex: 1, backgroundColor: colors.background},
   list: {paddingBottom: spacing[24]},
+  statusScrim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: colors.background,
+  },
   header: {
     paddingHorizontal: spacing[20],
     paddingBottom: spacing[12],
