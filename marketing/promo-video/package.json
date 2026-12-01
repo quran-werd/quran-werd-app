@@ -1,0 +1,20 @@
+{
+  "name": "quran-werd-promo-video",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render WerdPromo out/werd-promo-9x16.mp4",
+    "still": "remotion still"
+  },
+  "dependencies": {
+    "@expo-google-fonts/amiri": "^0.4.1",
+    "@expo-google-fonts/amiri-quran": "^0.4.1",
+    "@expo-google-fonts/cairo": "^0.4.2",
+    "@remotion/cli": "^4.0.548",
+    "quran-json": "^3.1.2",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "^4.0.548"
+  }
+}
