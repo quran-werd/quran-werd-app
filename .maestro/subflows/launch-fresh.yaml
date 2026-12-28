@@ -1,0 +1,11 @@
+# Restart the app process WITHOUT clearing app data, so an existing
+# Google sign-in session is kept. (Never use clearState here: it logs out.)
+appId: com.quranwerd
+---
+- launchApp:
+    stopApp: true
+# Splash + session restore can be slow on a cold start / Render cold start.
+- extendedWaitUntil:
+    visible:
+      text: ".*(تسجيل الدخول بحساب Google|السلام عليكم.*|الرئيسية|شو اسمك؟|جاري تجهيز المصحف).*"
+    timeout: 120000

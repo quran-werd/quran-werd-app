@@ -1,0 +1,23 @@
+# Remove every locally selected (NOT saved) range from the selection sheet by
+# tapping its "حذف" button. This only edits the in-memory selection; nothing is
+# sent to the server because "حفظ المحفوظات" is never pressed.
+appId: com.quranwerd
+---
+- tapOn: "إظهار التحديد.*"
+- extendedWaitUntil:
+    visible: "نطاقات الحفظ"
+    timeout: 10000
+- repeat:
+    times: 12
+    commands:
+      - runFlow:
+          when:
+            visible: "حذف"
+          commands:
+            - tapOn:
+                text: "حذف"
+                index: 0
+            - waitForAnimationToEnd
+- assertVisible: "اضغط على أول آية ثم آخر آية لتحديد نطاق"
+- tapOn: "إظهار التحديد.*"
+- waitForAnimationToEnd
