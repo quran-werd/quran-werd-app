@@ -1,8 +1,18 @@
-# Waits for the mushaf download popup (first login) to finish and dismisses
-# the optional "شو اسمك؟" name sheet with "لاحقاً" (no server write).
-# Fails with a clear message when the app is still on the sign-in screen.
+# Signs in with the mock user if on AuthScreen, waits for the mushaf download
+# popup (first login) to finish, and dismisses the optional "شو اسمك؟" name
+# sheet with "لاحقاً".
 appId: com.quranwerd
 ---
+- runFlow:
+    when:
+      visible: "المتابعة كمستخدم تجريبي"
+    commands:
+      - tapOn: "المتابعة كمستخدم تجريبي"
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      text: ".*(جاري تجهيز المصحف|شو اسمك؟|الرئيسية|السلام عليكم.*).*"
+    timeout: 60000
 - runFlow:
     when:
       visible: "جاري تجهيز المصحف"
@@ -18,7 +28,7 @@ appId: com.quranwerd
       - waitForAnimationToEnd
 - assertNotVisible:
     text: "تسجيل الدخول بحساب Google"
-    label: "Not signed in - sign in with Google once on the emulator, then rerun"
+    label: "Not signed in - sign in first, then rerun"
 - extendedWaitUntil:
     visible: "الرئيسية"
     timeout: 30000

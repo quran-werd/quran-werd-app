@@ -19,5 +19,5 @@ appId: com.quranwerd
                 index: 0
             - waitForAnimationToEnd
 - assertVisible: "اضغط على أول آية ثم آخر آية لتحديد نطاق"
-- tapOn: "إظهار التحديد.*"
+- back
 - waitForAnimationToEnd

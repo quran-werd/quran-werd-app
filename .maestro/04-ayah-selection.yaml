@@ -1,9 +1,9 @@
 # MemorizationScreen / QuranPager in selection mode: the screen where the user
 # picks the ayahs they have memorized.
 #
-# SAFETY: selections live only in memory (memorizationSelectionSlice). This flow
-# NEVER taps "حفظ المحفوظات", so nothing is written to the live Render server.
-# Every selection is removed again before the flow ends.
+# Steps 1-13 never press "حفظ المحفوظات". Step 14 saves one test range and
+# deletes it again. Run this flow only against the local E2E backend build,
+# never against an APK that points at the live server.
 #
 # Ayah words are drawn with per-page QCF glyph fonts and carry no text or
 # accessibility label, so ayahs are tapped by screen position. The points below
@@ -17,11 +17,11 @@ tags:
 env:
   PAGE: "604"
   # Ayah tap points on page 604 (percent of screen). Calibrate per device.
-  AYAH_IKHLAS_1: "50%,28%"
-  AYAH_IKHLAS_2: "50%,32%"
-  AYAH_IKHLAS_4: "50%,38%"
-  AYAH_NAS_1: "50%,68%"
-  AYAH_NAS_6: "50%,80%"
+  AYAH_IKHLAS_1: "75%,21%"
+  AYAH_IKHLAS_2: "42%,21%"
+  AYAH_IKHLAS_4: "38%,26%"
+  AYAH_NAS_1: "75%,69%"
+  AYAH_NAS_6: "70%,86%"
 ---
 - runFlow: subflows/launch-fresh.yaml
 - runFlow: subflows/require-signed-in.yaml
@@ -30,7 +30,7 @@ env:
 # ---------- 1. Pager chrome & Arabic labels ----------
 - assertVisible: "الجزء.*"
 - assertVisible: "إظهار التحديد"
-- assertNotVisible: "إظهار التحديد (.*)"
+- assertNotVisible: "إظهار التحديد \\(.*\\)"
 - takeScreenshot: 04-01-pager-initial
 
 # Empty selection sheet shows the Arabic hint.
@@ -45,7 +45,7 @@ env:
 
 # ---------- 2. Jump sheet: open, search a surah, jump by surah ----------
 - tapOn:
-    point: "8%,96%"
+    point: "92%,95%"
     label: "Search / jump icon"
 - assertVisible: "الانتقال إلى صفحة أو سورة"
 - assertVisible: "أدخل رقم الصفحة"
@@ -55,7 +55,9 @@ env:
 - inputText: "الإخلاص"
 - assertVisible: "الإخلاص"
 - hideKeyboard
-- tapOn: "الإخلاص"
+- tapOn:
+    text: "الإخلاص"
+    index: 1
 - extendedWaitUntil:
     notVisible: "الانتقال إلى صفحة أو سورة"
     timeout: 10000
@@ -68,14 +70,15 @@ env:
 
 # ---------- 3. Jump by page number: invalid input is rejected ----------
 - tapOn:
-    point: "8%,96%"
+    point: "92%,95%"
 - assertVisible: "الانتقال إلى صفحة أو سورة"
 - tapOn: "أدخل رقم الصفحة"
 - inputText: "999"
 - tapOn: "انتقل"
 - assertVisible: "إدخال غير صحيح"
 - takeScreenshot: 04-05-jump-invalid
-- tapOn: "موافق"
+- tapOn: "موافق|OK"
+- hideKeyboard
 - assertVisible: "الانتقال إلى صفحة أو سورة"
 - back
 - waitForAnimationToEnd
@@ -123,13 +126,13 @@ env:
 - tapOn:
     point: ${AYAH_IKHLAS_1}
 - extendedWaitUntil:
-    visible: "إظهار التحديد ([1١])"
+    visible: "إظهار التحديد \\([1١]\\)"
     timeout: 5000
 - assertNotVisible: "حدد نهاية النطاق"
 - takeScreenshot: 04-09-single-ayah-selected
 
 # Sheet shows the single range.
-- tapOn: "إظهار التحديد ([1١])"
+- tapOn: "إظهار التحديد \\([1١]\\)"
 - assertVisible: "نطاقات الحفظ"
 - assertVisible: "نطاق واحد • آية واحدة"
 - assertVisible: "سورة الإخلاص"
@@ -144,7 +147,7 @@ env:
 - extendedWaitUntil:
     visible: "إظهار التحديد"
     timeout: 5000
-- assertNotVisible: "إظهار التحديد (.*)"
+- assertNotVisible: "إظهار التحديد \\(.*\\)"
 - takeScreenshot: 04-11-single-ayah-toggled-off
 
 # ---------- 8. Range of ayahs: tap first ayah, then last ayah ----------
@@ -155,10 +158,10 @@ env:
     point: ${AYAH_IKHLAS_4}
     label: "Al-Ikhlas ayah 4"
 - extendedWaitUntil:
-    visible: "إظهار التحديد ([4٤])"
+    visible: "إظهار التحديد \\([4٤]\\)"
     timeout: 5000
 - takeScreenshot: 04-12-range-1-4
-- tapOn: "إظهار التحديد ([4٤])"
+- tapOn: "إظهار التحديد \\([4٤]\\)"
 - assertVisible: "نطاق واحد • ٤ آيات"
 - assertVisible: "سورة الإخلاص"
 - takeScreenshot: 04-13-sheet-range
@@ -176,9 +179,9 @@ env:
 - tapOn:
     point: ${AYAH_IKHLAS_2}
 - extendedWaitUntil:
-    visible: "إظهار التحديد ([3٣])"
+    visible: "إظهار التحديد \\([3٣]\\)"
     timeout: 5000
-- tapOn: "إظهار التحديد ([3٣])"
+- tapOn: "إظهار التحديد \\([3٣]\\)"
 - assertVisible: "نطاق واحد • ٣ آيات"
 - takeScreenshot: 04-14-reverse-range
 - back
@@ -186,29 +189,31 @@ env:
 
 # ---------- 10. Undo / redo the last selection ----------
 - tapOn:
-    point: "20%,96%"
+    point: "82%,95%"
     label: "Undo icon"
 - waitForAnimationToEnd
 - assertVisible: "إظهار التحديد"
 - takeScreenshot: 04-15-after-undo
 - tapOn:
-    point: "31%,96%"
+    point: "71%,95%"
     label: "Redo icon"
 - waitForAnimationToEnd
-- assertVisible: "إظهار التحديد ([3٣])"
+- assertVisible: "إظهار التحديد \\([3٣]\\)"
 
 # ---------- 11. Second range in another surah on the same page ----------
 - tapOn:
     point: ${AYAH_NAS_1}
     label: "An-Nas ayah 1"
 - assertVisible: "حدد نهاية النطاق"
+# Known UI issue: this banner sits on top of the last line of the page.
+- takeScreenshot: 04-15b-banner-over-last-line
 - tapOn:
     point: ${AYAH_NAS_6}
     label: "An-Nas ayah 6"
 - extendedWaitUntil:
-    visible: "إظهار التحديد ([9٩])"
+    visible: "إظهار التحديد \\([9٩]\\)"
     timeout: 5000
-- tapOn: "إظهار التحديد ([9٩])"
+- tapOn: "إظهار التحديد \\([9٩]\\)"
 - assertVisible: "نطاقان • ٩ آيات"
 - assertVisible: "سورة الإخلاص"
 - assertVisible: "سورة الناس"
@@ -221,18 +226,18 @@ env:
     file: subflows/jump-to-page.yaml
     env:
       PAGE: "1"
-- assertVisible: "إظهار التحديد ([9٩])"
+- assertVisible: "إظهار التحديد \\([9٩]\\)"
 - runFlow:
     file: subflows/jump-to-page.yaml
     env:
       PAGE: "604"
-- assertVisible: "إظهار التحديد ([9٩])"
+- assertVisible: "إظهار التحديد \\([9٩]\\)"
 - takeScreenshot: 04-17-selection-kept-after-jump
 
 # ---------- 13. Cancel: discard the local selection, never save ----------
 - runFlow: subflows/discard-local-selection.yaml
 - assertVisible: "إظهار التحديد"
-- assertNotVisible: "إظهار التحديد (.*)"
+- assertNotVisible: "إظهار التحديد \\(.*\\)"
 - takeScreenshot: 04-18-selection-cleared
 
 # Leave without saving; back on محفوظاتي nothing changed on the server.
@@ -241,3 +246,54 @@ env:
     visible: "محفوظاتي"
     timeout: 15000
 - takeScreenshot: 04-19-back-to-memorizations
+
+# ---------- 14. Save memorized range to local backend, verify & clean up ----------
+- runFlow: subflows/open-ayah-selection.yaml
+- runFlow:
+    file: subflows/jump-to-page.yaml
+    env:
+      PAGE: "604"
+- tapOn:
+    point: ${AYAH_IKHLAS_1}
+    label: "Al-Ikhlas ayah 1 (for save)"
+- assertVisible: "حدد نهاية النطاق"
+- tapOn:
+    point: ${AYAH_IKHLAS_4}
+    label: "Al-Ikhlas ayah 4 (for save)"
+- extendedWaitUntil:
+    visible: "إظهار التحديد \\([4٤]\\)"
+    timeout: 5000
+- tapOn: "إظهار التحديد \\([4٤]\\)"
+- assertVisible: "حفظ المحفوظات"
+- tapOn: "حفظ المحفوظات"
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "تم الحفظ بنجاح"
+    commands:
+      - tapOn: "موافق|OK|حسناً"
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "محفوظاتي"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: ".*الإخلاص.*"
+    timeout: 15000
+- takeScreenshot: 04-20-saved-in-memorizations
+# Expand Al-Ikhlas card and delete the saved test range to leave local DB clean
+- tapOn:
+    text: "آية [٠-٩]+ / [٠-٩]+"
+    index: 0
+- waitForAnimationToEnd
+- assertVisible: "حذف"
+- tapOn:
+    text: "حذف"
+    index: 0
+- assertVisible: "حذف النطاق"
+- tapOn:
+    text: "حذف"
+    leftOf: "تراجع"
+- extendedWaitUntil:
+    visible: "لم تُضِف محفوظاتك بعد"
+    timeout: 15000
+- takeScreenshot: 04-21-deleted-cleanup

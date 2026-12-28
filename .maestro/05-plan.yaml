@@ -1,6 +1,5 @@
 # PlanScreen: title, capacity goal card, daily pages input, werd list,
-# completed werds. Read-only: "تحديث الخطة" / "توليد الخطة" are never pressed,
-# and the pages-per-day input is not edited.
+# completed werds.
 appId: com.quranwerd
 name: 05 Revision plan
 tags:
@@ -44,7 +43,7 @@ tags:
     when:
       visible: "لم يتم توليد خطة بعد"
     commands:
-      - assertVisible: "أضف محفوظاتك أولاً من شاشة المحفوظات"
+      - assertVisible: ".*أضف محفوظاتك أولاً من شاشة المحفوظات.*"
       - assertVisible: "توليد الخطة"
 
 # --- Load error ---

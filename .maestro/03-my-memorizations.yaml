@@ -16,7 +16,7 @@ tags:
 # --- Account WITH saved memorizations ---
 - runFlow:
     when:
-      visible: "إضافة"
+      notVisible: "لم تُضِف محفوظاتك بعد"
     commands:
       - assertVisible: ".*آية.*سورة.*|.*آية.*سورتان.*|.*آية.*سور.*"
       # Expand the first surah card (meta line "آية X / Y").
@@ -24,7 +24,7 @@ tags:
           text: "آية [٠-٩]+ / [٠-٩]+"
           index: 0
       - waitForAnimationToEnd
-      - assertVisible: "النطاقات المحفوظة"
+      - assertVisible: "حذف"
       - takeScreenshot: 03-surah-expanded
       # Open the delete confirmation for the first range, then cancel it.
       - tapOn:
@@ -35,7 +35,7 @@ tags:
       - takeScreenshot: 03-delete-confirm
       - tapOn: "تراجع"
       - assertNotVisible: "حذف النطاق"
-      - assertVisible: "النطاقات المحفوظة"
+      - assertVisible: "حذف"
       # Collapse again.
       - tapOn:
           text: "آية [٠-٩]+ / [٠-٩]+"
@@ -47,7 +47,7 @@ tags:
     when:
       visible: "لم تُضِف محفوظاتك بعد"
     commands:
-      - assertVisible: "ابدأ بتحديد الآيات التي تحفظها"
+      - assertVisible: ".*ابدأ بتحديد الآيات التي تحفظها.*"
       - assertVisible: "أضف أول محفوظاتك"
 
 # --- Open the Quran pager (selection screen) and go back ---

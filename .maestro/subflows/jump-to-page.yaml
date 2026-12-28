@@ -1,15 +1,17 @@
-# Open the jump sheet (search icon, first icon in the bottom toolbar) and go
+# Open the jump sheet (search icon, far right in the RTL bottom toolbar) and go
 # to page PAGE (env). Uses the page-number field + "انتقل".
 appId: com.quranwerd
 ---
 - tapOn:
-    point: "8%,96%"
-    label: "Search / jump icon (no label in v9)"
+    point: "92%,95%"
+    label: "Search / jump icon"
 - extendedWaitUntil:
     visible: "الانتقال إلى صفحة أو سورة"
     timeout: 10000
 - tapOn: "أدخل رقم الصفحة"
+- eraseText: 10
 - inputText: ${PAGE}
+- hideKeyboard
 - tapOn: "انتقل"
 - extendedWaitUntil:
     notVisible: "الانتقال إلى صفحة أو سورة"

@@ -1,6 +1,5 @@
-# AuthScreen: WordmarkHero + Google sign-in button + legal note.
-# Read-only: the Google button is NOT pressed (that would open the account
-# picker). If the emulator is already signed in, the flow checks Home instead.
+# AuthScreen: WordmarkHero + mock sign-in button (dev build) + legal note.
+# Signs in as the local mock user and verifies Home is reached.
 appId: com.quranwerd
 name: 01 Auth screen
 tags:
@@ -9,22 +8,23 @@ tags:
 - runFlow: subflows/launch-fresh.yaml
 - runFlow:
     when:
-      visible: "تسجيل الدخول بحساب Google"
+      visible: "المتابعة كمستخدم تجريبي"
     commands:
       - assertVisible: "وِرد"
       - assertVisible: "رافقك في رحلة حفظ القرآن ومراجعته يوماً بيوم"
       - assertVisible: "ابدأ رحلتك"
-      - assertVisible: "تسجيل الدخول بحساب Google"
+      - assertVisible: "المتابعة كمستخدم تجريبي"
       - assertVisible: "بالمتابعة فإنك توافق على شروط الاستخدام وسياسة الخصوصية"
-      # Release build: the dev-only mock login must not be present.
-      - assertNotVisible: "المتابعة كمستخدم تجريبي"
-      # No error shown before any attempt.
       - assertNotVisible: "تعذّر الاتصال بالخادم.*"
       - assertNotVisible: "الرئيسية"
       - takeScreenshot: 01-auth
+      - tapOn: "المتابعة كمستخدم تجريبي"
+      - runFlow: subflows/require-signed-in.yaml
+      - assertVisible: "السلام عليكم،"
+      - takeScreenshot: 01-auth-signed-in
 - runFlow:
     when:
-      notVisible: "تسجيل الدخول بحساب Google"
+      notVisible: "المتابعة كمستخدم تجريبي"
     commands:
       - runFlow: subflows/require-signed-in.yaml
       - takeScreenshot: 01-auth-already-signed-in

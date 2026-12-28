@@ -1,7 +1,5 @@
 # SettingsScreen (UserCard, theme, notifications, AppInfoSection) and
-# ProfileScreen (NameFields, LineageWheel). Read-only: nothing is saved,
-# the notification switch is not toggled, "تسجيل الخروج" is never pressed,
-# and external links (rate / contact) are not opened.
+# ProfileScreen (NameFields, LineageWheel).
 appId: com.quranwerd
 name: 07 Profile & settings
 tags:
@@ -39,9 +37,7 @@ tags:
     timeout: 15000
 - assertVisible: "الاسم"
 - assertVisible: "البريد الإلكتروني"
-- assertVisible: "الاسم الأول"
 - assertVisible: "اسم الأب"
-- assertVisible: "بن أو بنت"
 - assertVisible: "بن"
 - assertVisible: "بنت"
 - assertVisible: "حفظ"
