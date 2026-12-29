@@ -6,7 +6,9 @@ import {
   Pressable,
   View,
   StyleSheet,
+  useWindowDimensions,
 } from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {BlurView} from 'expo-blur';
 import {colors} from '../../../styles/colors';
 import {radius} from '../../../styles/radius';
@@ -58,6 +60,16 @@ export default function BottomSheet({
   avoidKeyboard = false,
 }: BottomSheetProps) {
   const keyboardHeight = useIosKeyboardHeight(avoidKeyboard && visible);
+  const {height: windowHeight} = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  // Lifted above the keyboard, a tall sheet must still fit below the status bar.
+  const liftedStyle = keyboardHeight > 0 && {
+    bottom: keyboardHeight,
+    maxHeight: Math.min(
+      windowHeight * 0.72,
+      windowHeight - keyboardHeight - insets.top - 8,
+    ),
+  };
   return (
     <Modal
       visible={visible}
@@ -69,8 +81,7 @@ export default function BottomSheet({
           <View style={styles.backdropTint} />
         </BlurView>
       </Pressable>
-      <View
-        style={[styles.sheet, keyboardHeight > 0 && {bottom: keyboardHeight}]}>
+      <View style={[styles.sheet, liftedStyle]}>
         <View style={styles.handle} />
         {title ? (
           <Typography family="amiriBold" style={styles.title} align="center">
