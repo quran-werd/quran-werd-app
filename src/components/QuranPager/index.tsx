@@ -428,13 +428,17 @@ const styles = StyleSheet.create({
   toolbarToastLayer: {
     ...StyleSheet.absoluteFillObject,
   },
-  // Pinned to the button's outer edge (left: the app is always RTL), and each
-  // toast is stacked in the same spot so a pending -> merge swap overlaps.
+  // Each toast is pinned to the button's outer edge, in the same spot, so a
+  // pending -> merge swap overlaps. Use end (not left): React Native swaps
+  // left/right in RTL. The fixed width gives the pill room for its text; the
+  // layer is only as wide as the button and would wrap it.
   toolbarToastItem: {
     position: 'absolute',
-    left: 0,
+    end: 0,
     top: 0,
     bottom: 0,
+    width: 200,
+    alignItems: 'flex-end',
     justifyContent: 'center',
   },
 });
