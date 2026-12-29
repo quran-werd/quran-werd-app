@@ -49,6 +49,16 @@ export const colors = {
   mergeSuccess: '#3DA65A',
   mergeSuccessLight: '#62C87A',
   mergeIconBg: 'rgba(80,160,100,0.15)',
+
+  // Range-selection banner in the bottom toolbar (light pills)
+  rangeBannerPendingBg: '#E8C06A',
+  rangeBannerPendingBorder: '#F3D891',
+  rangeBannerPendingText: '#1A100A',
+  rangeBannerPendingDot: '#5C3D0A',
+  rangeBannerMergeBg: '#7FD694',
+  rangeBannerMergeBorder: '#A9E6B7',
+  rangeBannerMergeText: '#0C2413',
+  rangeBannerMergeIcon: '#14532A',
   deleteButtonBg: 'rgba(212,24,61,0.08)',
   deleteButtonBorder: 'rgba(212,24,61,0.18)',
 
