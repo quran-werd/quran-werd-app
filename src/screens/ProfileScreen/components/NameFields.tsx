@@ -81,7 +81,10 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.cairo.semibold,
     fontSize: 16,
     color: colors.foreground,
-    paddingVertical: 0,
+    paddingTop: 0,
+    // Cairo's letters sit ~2pt below the middle of its line; this lifts a
+    // name to the middle of the field, level with «بن» / «بنت».
+    paddingBottom: 4,
     paddingHorizontal: spacing[12],
     borderRadius: radius.md,
     borderWidth: 1,
