@@ -1,0 +1,42 @@
+# Signs in with the mock user if on AuthScreen, waits for the mushaf download
+# popup (first login) to finish, and dismisses the optional "شو اسمك؟" name
+# sheet with "لاحقاً".
+appId: com.quranwerd.app
+---
+- runFlow:
+    when:
+      visible: "المتابعة كمستخدم تجريبي"
+    commands:
+      - tapOn: "المتابعة كمستخدم تجريبي"
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      text: ".*(جاري تجهيز المصحف|شو اسمك؟|الرئيسية|السلام عليكم.*).*"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "جاري تجهيز المصحف"
+    commands:
+      - extendedWaitUntil:
+          notVisible: "جاري تجهيز المصحف"
+          timeout: 300000
+- runFlow:
+    when:
+      visible: "شو اسمك؟"
+    commands:
+      - tapOn: "لاحقاً"
+      - waitForAnimationToEnd
+      # iOS: the sheet can still be animating in when it becomes visible, so
+      # the first tap may land before it can be pressed. Tap again if still open.
+      - runFlow:
+          when:
+            visible: "شو اسمك؟"
+          commands:
+            - tapOn: "لاحقاً"
+            - waitForAnimationToEnd
+- assertNotVisible:
+    text: "تسجيل الدخول بحساب Google"
+    label: "Not signed in - sign in first, then rerun"
+- extendedWaitUntil:
+    visible: "الرئيسية"
+    timeout: 30000

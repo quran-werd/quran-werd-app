@@ -1,0 +1,51 @@
+# INCOMPLETE: the iOS suite is still being finished. See "iOS (incomplete)" in .maestro/README.md.
+# SettingsScreen (UserCard, theme, notifications, AppInfoSection) and
+# ProfileScreen (NameFields, LineageWheel).
+appId: com.quranwerd.app
+name: 07 Profile & settings
+tags:
+  - signed-in
+---
+- runFlow: subflows/launch-fresh.yaml
+- runFlow: subflows/require-signed-in.yaml
+- tapOn: "الإعدادات"
+- extendedWaitUntil:
+    visible: ".*تعديل الملف الشخصي.*"
+    timeout: 30000
+- assertVisible: "الإعدادات"
+- assertVisible: "التخصيص"
+- assertVisible: ".*الثيم.*"
+- scrollUntilVisible:
+    element: ".*نسخة التطبيق.*"
+    direction: DOWN
+    timeout: 15000
+- assertVisible: "التنبيهات"
+- assertVisible: "تنبيه المراجعة اليومية"
+- assertVisible: "التطبيق"
+- assertVisible: "تقييم التطبيق"
+- assertVisible: "تواصل معنا"
+- assertVisible: "تسجيل الخروج"
+- takeScreenshot: 07-settings
+
+# --- Profile ---
+- scrollUntilVisible:
+    element: ".*تعديل الملف الشخصي.*"
+    direction: UP
+    timeout: 15000
+- tapOn: ".*تعديل الملف الشخصي.*"
+- extendedWaitUntil:
+    visible: "الملف الشخصي"
+    timeout: 15000
+- assertVisible: "الاسم"
+- assertVisible: "البريد الإلكتروني"
+- assertVisible: "اسم الأب"
+- assertVisible: "بن"
+- assertVisible: "بن أو بنت"  # iOS exposes the wheel as one element labelled "بن أو بنت"; "بنت" is drawn but not a separate element
+- assertVisible: "حفظ"
+- takeScreenshot: 07-profile
+# Leave without saving.
+- runFlow: subflows/ios-back-profile.yaml
+- extendedWaitUntil:
+    visible: ".*تعديل الملف الشخصي.*"
+    timeout: 15000
+- takeScreenshot: 07-back-to-settings

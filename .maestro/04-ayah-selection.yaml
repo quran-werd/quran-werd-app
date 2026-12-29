@@ -75,19 +75,18 @@ env:
 - tapOn: "أدخل رقم الصفحة"
 - inputText: "999"
 - tapOn: "انتقل"
-- assertVisible: "إدخال غير صحيح"
+- assertVisible: ".*يرجى إدخال رقم صفحة صحيح.*"
 - takeScreenshot: 04-05-jump-invalid
-- tapOn: "موافق|OK"
-- hideKeyboard
-- assertVisible: "الانتقال إلى صفحة أو سورة"
-- back
-- waitForAnimationToEnd
 
-# Jump by page number to page 1 (الفاتحة), then back to 604.
-- runFlow:
-    file: subflows/jump-to-page.yaml
-    env:
-      PAGE: "1"
+# Editing the number clears the message; then jump to page 1 (الفاتحة).
+- eraseText: 3
+- assertNotVisible: ".*يرجى إدخال رقم صفحة صحيح.*"
+- inputText: "1"
+- tapOn: "انتقل"
+- extendedWaitUntil:
+    notVisible: "الانتقال إلى صفحة أو سورة"
+    timeout: 10000
+- waitForAnimationToEnd
 - assertVisible: "الفاتحة"
 - assertVisible: "الجزء ١"
 - takeScreenshot: 04-06-page-1

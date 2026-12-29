@@ -1,0 +1,59 @@
+# iOS copy of launch-fresh.
+# Restarts the app process WITHOUT clearing app data, so a sign-in session is kept.
+# The Debug build is an Expo dev-client build:
+#  - it may show the dev-client launcher; the Metro entry (localhost:8081) is tapped.
+#  - on first load it shows the dev-menu intro sheet ("Continue") and the iOS
+#    notification permission prompt ("Allow"). Allow is tapped first, then Continue.
+#  - if the dev menu itself is open afterwards, it is closed with its X button
+#    (top right of the menu sheet; the X has no text label).
+appId: com.quranwerd.app
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      text: ".*(localhost:8081|Continue|Reload|Allow|Don't Allow|تسجيل الدخول بحساب Google|المتابعة كمستخدم تجريبي|السلام عليكم.*|الرئيسية|شو اسمك؟|جاري تجهيز المصحف).*"
+    timeout: 120000
+# Dev-client launcher: open the Metro bundle.
+- runFlow:
+    when:
+      visible: ".*localhost:8081.*"
+    commands:
+      - tapOn: ".*localhost:8081.*"
+      - extendedWaitUntil:
+          visible:
+            text: ".*(Continue|Reload|Allow|تسجيل الدخول بحساب Google|المتابعة كمستخدم تجريبي|السلام عليكم.*|الرئيسية|شو اسمك؟|جاري تجهيز المصحف).*"
+          timeout: 120000
+# iOS notification permission prompt (asked by the app at startup).
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+      - waitForAnimationToEnd
+# Dev menu intro sheet.
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+      - waitForAnimationToEnd
+# Dev menu itself, if open: close with its X (top right of the sheet).
+- runFlow:
+    when:
+      visible: "Reload"
+    commands:
+      - tapOn:
+          point: "94%,42%"
+          label: "Dev menu close X"
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      text: ".*(تسجيل الدخول بحساب Google|المتابعة كمستخدم تجريبي|السلام عليكم.*|الرئيسية|شو اسمك؟|جاري تجهيز المصحف).*"
+    timeout: 90000

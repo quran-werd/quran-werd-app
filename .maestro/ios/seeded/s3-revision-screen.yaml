@@ -1,0 +1,36 @@
+# INCOMPLETE: the iOS suite is still being finished. See "iOS (incomplete)" in .maestro/README.md.
+# Seeded pass: the actual RevisionScreen, opened from Home.
+# Read-only: "إتمام" (marks the werd completed on the server) is NEVER pressed.
+appId: com.quranwerd.app
+name: S3 Revision screen
+---
+- runFlow: ../subflows/launch-fresh.yaml
+- runFlow: ../subflows/require-signed-in.yaml
+- takeScreenshot: s3-home-before
+- extendedWaitUntil:
+    visible: "ابدأ المراجعة|راجع الآن على أي حال"
+    timeout: 30000
+- tapOn: "ابدأ المراجعة|راجع الآن على أي حال"
+- extendedWaitUntil:
+    visible: "الجزء.*"
+    timeout: 60000
+- assertNotVisible: "إظهار التحديد.*"
+- waitForAnimationToEnd
+- takeScreenshot: s3-revision-start
+- swipe:
+    start: "15%,50%"
+    end: "85%,50%"
+    duration: 400
+- waitForAnimationToEnd
+- takeScreenshot: s3-revision-next-page
+- swipe:
+    start: "85%,50%"
+    end: "15%,50%"
+    duration: 400
+- waitForAnimationToEnd
+- takeScreenshot: s3-revision-back-page
+- runFlow: ../subflows/ios-back.yaml
+- extendedWaitUntil:
+    visible: "السلام عليكم،"
+    timeout: 15000
+- takeScreenshot: s3-home-after

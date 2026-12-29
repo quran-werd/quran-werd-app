@@ -1,14 +1,14 @@
 # Quran Werd — Maestro E2E tests
 
-Runs the Android app (`com.quranwerd`) on an emulator or device. The release
-APK talks to the live Render server (`https://quran-werd-server.onrender.com`),
-so every flow is **read-only for server data**:
+| Suite | Folder | Status |
+|---|---|---|
+| Android | `.maestro/` | All 7 flows passed on 2026-12-29. The wrong page number step in `04` was changed after that and has not been rerun |
+| iOS | `.maestro/ios/` | **Incomplete**, see below |
 
-- Never taps **حفظ المحفوظات** (save memorized ranges).
-- Never confirms **حذف** on a saved range (the delete dialog is opened and cancelled with **تراجع**).
-- Never taps **إتمام** (complete today's werd).
-- Never taps **توليد الخطة** / **تحديث الخطة**, never saves the profile name, never signs out.
-- Selections made on the ayah screen are removed again inside the flow.
+**Run these only against a local backend with a test database, never the live
+server.** `04-ayah-selection.yaml` saves a range and deletes it again. Use a
+Debug build with `API_BASE_URL` pointing at the local backend and
+`AUTH_MOCK_LOGIN=true`.
 
 ## Flows
 
@@ -27,15 +27,43 @@ Shared steps live in `subflows/`.
 ## Run
 
 ```bash
-adb install -r quran-werd-combined-v9-arm64.apk
 maestro test .maestro/01-auth.yaml          # works signed out
-# Sign in with Google once on the emulator (session is kept afterwards).
-maestro test .maestro                        # all flows, in order
+maestro test .maestro                        # all Android flows, in order
 maestro test --include-tags=ayah-selection .maestro
 ```
 
 The flows restart the app with `stopApp` but never `clearState`, so the
-Google session stays.
+session stays.
+
+### Local backend
+
+`local/start-e2e-server.js` starts the built server on port 3100 with an
+in-memory MongoDB on 127.0.0.1 and mock sign-in. It needs the
+`mongodb-memory-server` package. `local/seed-local.js` fills it with test data.
+
+```bash
+QW_SERVER_DIR=/path/to/quran-werd-server node .maestro/local/start-e2e-server.js
+```
+
+## iOS (incomplete)
+
+> **Not complete yet.** Don't treat a failure here as an app bug without checking.
+
+Checked on the iPhone 16 Pro simulator (iOS 18.3) on 2026-12-29:
+
+- **Passed:** `01`, `02`, `03`, `05`, `06`, the seeded flows `s0` to `s3`, and the
+  pending banner in `banner/b1`.
+- **`04-ayah-selection`:** passed up to the reverse range. Undo/redo and every
+  step after it have not passed yet.
+- **`07-profile-settings`:** the screens passed. The last step (back arrow) was
+  corrected but not rerun.
+- **`banner/b1`:** the merged-ranges banner step was corrected but not rerun.
+- **Not covered:** iPhone SE and iPhone 17 Pro. Tap positions fit iPhone 16 Pro only.
+
+```bash
+maestro test .maestro/ios                                  # the 7 main flows
+maestro test .maestro/ios/seeded/s2-plan-with-data.yaml    # after seeding
+```
 
 ## Calibrating ayah taps
 
@@ -53,6 +81,6 @@ Use `maestro hierarchy` or a screenshot to read the positions.
 
 ## Selectors
 
-v9 has almost no `testID`s (only `error-banner`), so flows use the Arabic
+The app has almost no `testID`s (only `error-banner`), so flows use the Arabic
 strings from `src/locales/ar.json`. Elements without text (pager close X,
 jump/undo/redo icons) are tapped by position.

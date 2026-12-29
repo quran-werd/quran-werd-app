@@ -1,0 +1,9 @@
+# iOS replacement for Android's hardware "back" when leaving the Profile screen.
+# The Profile header has its own back arrow; in the RTL layout it sits at the
+# right side of the header. The following assertion proves it worked.
+appId: com.quranwerd.app
+---
+- tapOn:
+    point: "91%,11%"
+    label: "Profile back arrow (top right)"
+- waitForAnimationToEnd

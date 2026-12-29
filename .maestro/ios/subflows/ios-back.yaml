@@ -1,0 +1,11 @@
+# iOS replacement for Android's hardware "back" when leaving the Quran pager
+# (selection mode -> محفوظاتي, revision -> home).
+# iOS has no back button. Both screens draw their own close "X" at the top
+# right corner of the top bar (QuranPager top bar). Tapping it calls goBack().
+# The following assertion in the caller proves it worked.
+appId: com.quranwerd.app
+---
+- tapOn:
+    point: "93%,8%"
+    label: "Close X (top right)"
+- waitForAnimationToEnd
