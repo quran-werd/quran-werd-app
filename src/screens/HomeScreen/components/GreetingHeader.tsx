@@ -2,8 +2,8 @@ import React, {useMemo} from 'react';
 import {View, StyleSheet} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import Typography from '../../../components/shared/Typography';
-import ScreenTitle from '../../../components/shared/ScreenTitle';
 import {spacing} from '../../../styles/spacing';
+import {getLineHeight, typographyScale} from '../../../styles/typography';
 import {useAppSelector} from '../../../store/hooks';
 import {selectUser} from '../../../features/Auth/authSlice';
 import {toArabicDigits} from '../../../content';
@@ -41,9 +41,21 @@ export default function GreetingHeader() {
         style={styles.dateLabel}>
         {todayDate}
       </Typography>
-      <ScreenTitle>{t('home.greeting')}،</ScreenTitle>
+      {/* Same typeface as the user's name on the Settings card (Cairo Bold). */}
+      <Typography
+        variant="title"
+        family="cairo"
+        weight="bold"
+        style={styles.amiriLineBox}>
+        {t('home.greeting')}،
+      </Typography>
       {name ? (
-        <Typography variant="title" family="amiriBold" color="primary">
+        <Typography
+          variant="title"
+          family="cairo"
+          weight="bold"
+          color="primary"
+          style={styles.amiriLineBox}>
           {name}
         </Typography>
       ) : null}
@@ -60,5 +72,10 @@ const styles = StyleSheet.create({
   dateLabel: {
     fontSize: 14,
     marginBottom: spacing[4],
+  },
+  // These lines used Amiri Bold; keep its line box so the switch to Cairo
+  // changes only the typeface, not the vertical spacing.
+  amiriLineBox: {
+    lineHeight: getLineHeight(typographyScale.title, 'amiriBold'),
   },
 });
