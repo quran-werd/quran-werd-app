@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import {useTranslation} from 'react-i18next';
+import {cairoOpticalOffsetY} from '../../../utils/cairoOptical.utils';
 import {colors} from '../../../styles/colors';
 import {radius} from '../../../styles/radius';
 import {fontFamilies} from '../../../styles/typography';
@@ -17,12 +18,39 @@ import {LINEAGES, type Lineage} from '../../../utils/userName.utils';
 // sits in a box the same size as the fields on either side.
 export const WHEEL_ITEM_HEIGHT = 46;
 // Distance between options (and the snap interval). Smaller than the box so
-// the other option shows, whole but faded, just outside it.
-const ROW_HEIGHT = 34;
-// Room above and below the box for that neighbour.
+// the other option shows, whole but faded, just outside it. 37 leaves about
+// 24pt between «بن» and «بنت» (34 left them looking stuck to the box edge).
+const ROW_HEIGHT = 37;
+// Room above and below the box for that neighbour, enough for its dots and
+// descenders with a few pt to spare at the top and bottom edge.
 const PEEK = 24;
 const WHEEL_HEIGHT = WHEEL_ITEM_HEIGHT + PEEK * 2;
 const CONTENT_PADDING = (WHEEL_HEIGHT - ROW_HEIGHT) / 2;
+const TEXT_FONT_SIZE = 16;
+const TEXT_FONT_SIZE_WIDE = 13;
+const TEXT_LINE_HEIGHT = 26;
+
+// Ink centre of each option above the baseline, in em, measured on the
+// shaped Cairo Bold text (the joined «ت» in «بنت» rises higher than an
+// isolated one).
+const INK_CENTRE_EM: Record<Lineage, number> = {bin: 0.203, bint: 0.248};
+const INK_CENTRE_EM_WIDE: Record<Lineage, number> = {
+  bin: 0.353, // "son of"
+  bint: 0.2445, // "daughter of"
+};
+
+/**
+ * translateY that puts an option's ink centre on the centre of its
+ * line-height box, using the platform's own baseline placement.
+ */
+function inkCentreOffset(lineage: Lineage, wide: boolean): number {
+  return cairoOpticalOffsetY(
+    wide ? TEXT_FONT_SIZE_WIDE : TEXT_FONT_SIZE,
+    TEXT_LINE_HEIGHT,
+    undefined,
+    (wide ? INK_CENTRE_EM_WIDE : INK_CENTRE_EM)[lineage],
+  );
+}
 
 interface LineageWheelProps {
   value: Lineage;
@@ -90,6 +118,10 @@ export default function LineageWheel({
   };
 
   const wide = i18n.language !== 'ar';
+  const inkOffsets = {
+    bin: inkCentreOffset('bin', wide),
+    bint: inkCentreOffset('bint', wide),
+  };
 
   return (
     <View
@@ -155,14 +187,19 @@ export default function LineageWheel({
                 }
               }}
               style={styles.item}>
-              <Animated.Text
-                style={[
-                  styles.itemText,
-                  wide && styles.itemTextWide,
-                  {opacity, transform: [{scale}]},
-                ]}>
-                {t(`profile.lineage.${lineage}`)}
-              </Animated.Text>
+              {/* Cairo's baseline sits low in the line box (more on Android),
+                  so shift the ink onto the row centre before the fade scale. */}
+              <Animated.View
+                style={{transform: [{translateY: inkOffsets[lineage]}]}}>
+                <Animated.Text
+                  style={[
+                    styles.itemText,
+                    wide && styles.itemTextWide,
+                    {opacity, transform: [{scale}]},
+                  ]}>
+                  {t(`profile.lineage.${lineage}`)}
+                </Animated.Text>
+              </Animated.View>
             </Pressable>
           );
         })}
@@ -205,12 +242,12 @@ const styles = StyleSheet.create({
   },
   itemText: {
     fontFamily: fontFamilies.cairo.bold,
-    fontSize: 16,
-    lineHeight: 26,
+    fontSize: TEXT_FONT_SIZE,
+    lineHeight: TEXT_LINE_HEIGHT,
     color: colors.primary,
     includeFontPadding: false,
   },
   itemTextWide: {
-    fontSize: 13,
+    fontSize: TEXT_FONT_SIZE_WIDE,
   },
 });
