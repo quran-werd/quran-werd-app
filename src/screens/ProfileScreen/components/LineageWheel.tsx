@@ -18,12 +18,12 @@ import {LINEAGES, type Lineage} from '../../../utils/userName.utils';
 // sits in a box the same size as the fields on either side.
 export const WHEEL_ITEM_HEIGHT = 46;
 // Distance between options (and the snap interval). Smaller than the box so
-// the other option shows, whole but faded, just outside it. 42 keeps a clear
-// gap between «بن» and «بنت» (34 left them looking stuck to the box edge).
-const ROW_HEIGHT = 42;
+// the other option shows, whole but faded, just outside it. 37 leaves about
+// 24pt between «بن» and «بنت» (34 left them looking stuck to the box edge).
+const ROW_HEIGHT = 37;
 // Room above and below the box for that neighbour, enough for its dots and
 // descenders with a few pt to spare at the top and bottom edge.
-const PEEK = 28;
+const PEEK = 24;
 const WHEEL_HEIGHT = WHEEL_ITEM_HEIGHT + PEEK * 2;
 const CONTENT_PADDING = (WHEEL_HEIGHT - ROW_HEIGHT) / 2;
 const TEXT_FONT_SIZE = 16;
