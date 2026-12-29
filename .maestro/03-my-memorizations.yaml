@@ -1,0 +1,61 @@
+# MyMemorizationsScreen: list / empty state, surah progress cards, range cards,
+# delete confirmation opened and CANCELLED (تراجع), navigation to the pager.
+appId: com.quranwerd
+name: 03 My memorizations
+tags:
+  - signed-in
+---
+- runFlow: subflows/launch-fresh.yaml
+- runFlow: subflows/require-signed-in.yaml
+- tapOn: "الحفظ"
+- extendedWaitUntil:
+    visible: "محفوظاتي"
+    timeout: 30000
+- takeScreenshot: 03-my-memorizations
+
+# --- Account WITH saved memorizations ---
+- runFlow:
+    when:
+      notVisible: "لم تُضِف محفوظاتك بعد"
+    commands:
+      - assertVisible: ".*آية.*سورة.*|.*آية.*سورتان.*|.*آية.*سور.*"
+      # Expand the first surah card (meta line "آية X / Y").
+      - tapOn:
+          text: "آية [٠-٩]+ / [٠-٩]+"
+          index: 0
+      - waitForAnimationToEnd
+      - assertVisible: "حذف"
+      - takeScreenshot: 03-surah-expanded
+      # Open the delete confirmation for the first range, then cancel it.
+      - tapOn:
+          text: "حذف"
+          index: 0
+      - assertVisible: "حذف النطاق"
+      - assertVisible: "تراجع"
+      - takeScreenshot: 03-delete-confirm
+      - tapOn: "تراجع"
+      - assertNotVisible: "حذف النطاق"
+      - assertVisible: "حذف"
+      # Collapse again.
+      - tapOn:
+          text: "آية [٠-٩]+ / [٠-٩]+"
+          index: 0
+      - waitForAnimationToEnd
+
+# --- Account WITHOUT saved memorizations ---
+- runFlow:
+    when:
+      visible: "لم تُضِف محفوظاتك بعد"
+    commands:
+      - assertVisible: ".*ابدأ بتحديد الآيات التي تحفظها.*"
+      - assertVisible: "أضف أول محفوظاتك"
+
+# --- Open the Quran pager (selection screen) and go back ---
+- runFlow: subflows/open-ayah-selection.yaml
+- assertVisible: "الجزء.*"
+- assertVisible: "إظهار التحديد"
+- takeScreenshot: 03-pager-opened
+- back
+- extendedWaitUntil:
+    visible: "محفوظاتي"
+    timeout: 15000

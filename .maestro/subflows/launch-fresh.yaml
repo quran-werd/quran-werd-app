@@ -1,0 +1,35 @@
+# Restart the app process WITHOUT clearing app data, so an existing
+# sign-in session is kept. Handles the debug-build "RTL enabled" restart
+# dialog and Android's notification permission prompt if a fresh install
+# shows it.
+appId: com.quranwerd
+---
+- launchApp:
+    stopApp: true
+# Wait until something is visible: app UI, RTL dialog, or Allow.
+- extendedWaitUntil:
+    visible:
+      text: ".*(تم تفعيل RTL|Allow|RTL Enabled|تسجيل الدخول بحساب Google|المتابعة كمستخدم تجريبي|السلام عليكم.*|الرئيسية|شو اسمك؟|جاري تجهيز المصحف).*"
+    timeout: 120000
+- runFlow:
+    when:
+      visible: "تم تفعيل RTL"
+    commands:
+      - tapOn:
+          id: "android:id/button1"
+      - launchApp:
+          stopApp: true
+      - extendedWaitUntil:
+          visible:
+            text: ".*(Allow|تسجيل الدخول بحساب Google|المتابعة كمستخدم تجريبي|السلام عليكم.*|الرئيسية|شو اسمك؟|جاري تجهيز المصحف).*"
+          timeout: 60000
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      text: ".*(تسجيل الدخول بحساب Google|المتابعة كمستخدم تجريبي|السلام عليكم.*|الرئيسية|شو اسمك؟|جاري تجهيز المصحف).*"
+    timeout: 60000

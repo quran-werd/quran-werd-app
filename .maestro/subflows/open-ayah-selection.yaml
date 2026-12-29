@@ -1,0 +1,21 @@
+# From anywhere in the signed-in app: open الحفظ tab -> "إضافة" -> Quran pager
+# in selection mode.
+appId: com.quranwerd
+---
+- tapOn: "الحفظ"
+- extendedWaitUntil:
+    visible: "محفوظاتي"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "إضافة"
+    commands:
+      - tapOn: "إضافة"
+- runFlow:
+    when:
+      visible: "أضف أول محفوظاتك"
+    commands:
+      - tapOn: "أضف أول محفوظاتك"
+- extendedWaitUntil:
+    visible: "إظهار التحديد.*"
+    timeout: 60000

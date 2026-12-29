@@ -1,0 +1,30 @@
+# AuthScreen: WordmarkHero + mock sign-in button (dev build) + legal note.
+# Signs in as the local mock user and verifies Home is reached.
+appId: com.quranwerd
+name: 01 Auth screen
+tags:
+  - auth
+---
+- runFlow: subflows/launch-fresh.yaml
+- runFlow:
+    when:
+      visible: "المتابعة كمستخدم تجريبي"
+    commands:
+      - assertVisible: "وِرد"
+      - assertVisible: "رافقك في رحلة حفظ القرآن ومراجعته يوماً بيوم"
+      - assertVisible: "ابدأ رحلتك"
+      - assertVisible: "المتابعة كمستخدم تجريبي"
+      - assertVisible: "بالمتابعة فإنك توافق على شروط الاستخدام وسياسة الخصوصية"
+      - assertNotVisible: "تعذّر الاتصال بالخادم.*"
+      - assertNotVisible: "الرئيسية"
+      - takeScreenshot: 01-auth
+      - tapOn: "المتابعة كمستخدم تجريبي"
+      - runFlow: subflows/require-signed-in.yaml
+      - assertVisible: "السلام عليكم،"
+      - takeScreenshot: 01-auth-signed-in
+- runFlow:
+    when:
+      notVisible: "المتابعة كمستخدم تجريبي"
+    commands:
+      - runFlow: subflows/require-signed-in.yaml
+      - takeScreenshot: 01-auth-already-signed-in

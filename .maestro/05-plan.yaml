@@ -1,0 +1,58 @@
+# PlanScreen: title, capacity goal card, daily pages input, werd list,
+# completed werds.
+appId: com.quranwerd
+name: 05 Revision plan
+tags:
+  - signed-in
+---
+- runFlow: subflows/launch-fresh.yaml
+- runFlow: subflows/require-signed-in.yaml
+- tapOn: "الخطة"
+- extendedWaitUntil:
+    visible: "خطة المراجعة"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 05-plan
+
+# --- Plan exists ---
+- runFlow:
+    when:
+      visible: "صفحة / يوم"
+    commands:
+      - assertVisible: ".*صفحة / أسبوع"
+      # Day chips (single-letter Arabic labels).
+      - assertVisible: "س"
+      - assertVisible: "ج"
+      - assertVisible: ".*بهذه الخطة|قائمة الأوراد|مكتمل"
+      - takeScreenshot: 05-plan-capacity
+      # Expand the first werd card if the list is shown.
+      - runFlow:
+          when:
+            visible: "قائمة الأوراد"
+          commands:
+            - tapOn:
+                text: "الآيات [٠-٩]+ – [٠-٩]+.*"
+                index: 0
+            - waitForAnimationToEnd
+            - takeScreenshot: 05-werd-expanded
+      - scroll
+      - takeScreenshot: 05-plan-scrolled
+
+# --- No plan yet ---
+- runFlow:
+    when:
+      visible: "لم يتم توليد خطة بعد"
+    commands:
+      - assertVisible: ".*أضف محفوظاتك أولاً من شاشة المحفوظات.*"
+      - assertVisible: "توليد الخطة"
+
+# --- Load error ---
+- runFlow:
+    when:
+      visible: "تعذر تحميل خطتك"
+    commands:
+      - assertVisible: "إعادة المحاولة"
+      - takeScreenshot: 05-plan-load-error
+
+- tapOn: "الرئيسية"
+- assertVisible: "السلام عليكم،"

@@ -1,0 +1,34 @@
+# HomeScreen: GreetingHeader, TodayWerdCard, bottom tabs. Read-only.
+appId: com.quranwerd
+name: 02 Home screen
+tags:
+  - signed-in
+---
+- runFlow: subflows/launch-fresh.yaml
+- runFlow: subflows/require-signed-in.yaml
+- assertVisible: "السلام عليكم،"
+- assertVisible: "الورد الحالي"
+- assertVisible: "الرئيسية"
+- assertVisible: "الحفظ"
+- assertVisible: "الخطة"
+- assertVisible: "الإعدادات"
+# TodayWerdCard shows one of its states depending on the account's data.
+- assertVisible:
+    text: ".*(ابدأ المراجعة|راجع الآن على أي حال|لا يوجد ورد اليوم.*|إضافة حفظ|عرض الخطة|إنشاء خطة جديدة|اكتملت الخطة!|أتممت ورد اليوم.*|أتممت هذه الدورة.*|يوم راحة).*"
+- takeScreenshot: 02-home
+# Pull to refresh (GET only).
+- swipe:
+    start: "50%,35%"
+    end: "50%,75%"
+- waitForAnimationToEnd
+- assertVisible: "الورد الحالي"
+# Visit each tab and come back.
+- tapOn: "الحفظ"
+- assertVisible: "محفوظاتي"
+- tapOn: "الخطة"
+- assertVisible: "خطة المراجعة"
+- tapOn: "الإعدادات"
+- assertVisible: "تعديل الملف الشخصي"
+- tapOn: "الرئيسية"
+- assertVisible: "السلام عليكم،"
+- takeScreenshot: 02-home-back

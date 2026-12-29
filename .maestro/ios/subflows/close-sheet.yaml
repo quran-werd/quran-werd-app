@@ -1,0 +1,10 @@
+# iOS replacement for Android's hardware "back" when a bottom sheet is open
+# (selection sheet "نطاقات الحفظ" or jump sheet "الانتقال إلى صفحة أو سورة").
+# Taps the dimmed backdrop above the sheet, which closes it (BottomSheet
+# backdrop onPress -> onClose). The following assertion in the caller proves it.
+appId: com.quranwerd.app
+---
+- tapOn:
+    point: "50%,9%"
+    label: "Sheet backdrop"
+- waitForAnimationToEnd
