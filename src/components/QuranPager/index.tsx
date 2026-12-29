@@ -143,6 +143,15 @@ const QuranPagerContent: React.FC<QuranPagerProps> = ({
   const pendingStartVerse = useAppSelector(selectPendingStartVerse);
   const selectedVerseKeys = useAppSelector(selectSelectedVerseKeys);
   const mergeEvent = useAppSelector(selectMergeEvent);
+  // While a range toast shows it takes the place of the "show selection"
+  // button in the bottom toolbar, so nothing floats over the Mushaf page.
+  // While the selection sheet is open the button stays, so the sheet can
+  // always be closed from the toolbar.
+  const showPendingToast =
+    !!pendingStartVerse && !mergeEvent && !bottomSheetVisible;
+  const showMergeToast = !!mergeEvent && !bottomSheetVisible;
+  const showRangeToast = showPendingToast || showMergeToast;
+
   const handleUndo = useCallback(() => {
     dispatch(undo());
   }, [dispatch]);
@@ -240,28 +249,6 @@ const QuranPagerContent: React.FC<QuranPagerProps> = ({
         </View>
       )}
 
-      {selectionMode ? (
-        <View
-          style={[
-            styles.notificationsLayer,
-            // Inside the bottom of the page card, just above the page number:
-            // the gap between the last line and the number fits the pill.
-            {bottom: insets.bottom + 87},
-          ]}
-          pointerEvents="box-none">
-          <Toast
-            visible={!!pendingStartVerse && !mergeEvent}
-            variant="pending"
-            title={t('memorization.selection.pendingToastTitle')}
-          />
-          <Toast
-            visible={!!mergeEvent}
-            variant="merge"
-            title={t('memorization.selection.mergeToastTitle')}
-          />
-        </View>
-      ) : null}
-
       <View style={styles.pagerContainer}>
         <PagerView
           ref={pagerRef}
@@ -304,19 +291,49 @@ const QuranPagerContent: React.FC<QuranPagerProps> = ({
               <RedoIcon disabled={!canRedo} />
             </IconButton>
           </View>
-          <Button
-            title={
-              selectedVerseKeys.size > 0
-                ? t('memorization.selection.showSelectionCount', {
-                    count: selectedVerseKeys.size,
-                  })
-                : t('memorization.selection.showSelection')
-            }
-            onPress={() => setBottomSheetVisible(!bottomSheetVisible)}
-            variant={bottomSheetVisible ? 'ghostActive' : 'ghost'}
-            style={styles.toolbarShowSelectionButton}
-            textStyle={styles.toolbarShowSelectionText}
-          />
+          {/* The button stays mounted (invisible) while a toast shows, so the
+              slot keeps its size and the toolbar never shifts. The toasts are
+              laid over it, out of the row's flow, so an exiting toast and the
+              returning button overlap instead of sitting side by side. */}
+          <View style={styles.toolbarSelectionSlot}>
+            <View
+              style={showRangeToast && styles.toolbarHidden}
+              pointerEvents={showRangeToast ? 'none' : 'auto'}
+              accessibilityElementsHidden={showRangeToast}
+              importantForAccessibility={
+                showRangeToast ? 'no-hide-descendants' : 'auto'
+              }>
+              <Button
+                title={
+                  selectedVerseKeys.size > 0
+                    ? t('memorization.selection.showSelectionCount', {
+                        count: selectedVerseKeys.size,
+                      })
+                    : t('memorization.selection.showSelection')
+                }
+                onPress={() => setBottomSheetVisible(!bottomSheetVisible)}
+                variant={bottomSheetVisible ? 'ghostActive' : 'ghost'}
+                style={styles.toolbarShowSelectionButton}
+                textStyle={styles.toolbarShowSelectionText}
+              />
+            </View>
+            <View style={styles.toolbarToastLayer} pointerEvents="none">
+              <View style={styles.toolbarToastItem}>
+                <Toast
+                  visible={showPendingToast}
+                  variant="pending"
+                  title={t('memorization.selection.pendingToastTitle')}
+                />
+              </View>
+              <View style={styles.toolbarToastItem}>
+                <Toast
+                  visible={showMergeToast}
+                  variant="merge"
+                  title={t('memorization.selection.mergeToastTitle')}
+                />
+              </View>
+            </View>
+          </View>
         </View>
       )}
 
@@ -363,12 +380,6 @@ const styles = StyleSheet.create({
   topBarJuz: {
     marginStart: 'auto',
   },
-  notificationsLayer: {
-    position: 'absolute',
-    left: 56,
-    right: 56,
-    zIndex: 40,
-  },
   pagerContainer: {
     flex: 1,
     marginHorizontal: 12,
@@ -407,6 +418,24 @@ const styles = StyleSheet.create({
   },
   toolbarShowSelectionText: {
     fontSize: 13,
+  },
+  toolbarSelectionSlot: {
+    justifyContent: 'center',
+  },
+  toolbarHidden: {
+    opacity: 0,
+  },
+  toolbarToastLayer: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  // Pinned to the button's outer edge (left: the app is always RTL), and each
+  // toast is stacked in the same spot so a pending -> merge swap overlaps.
+  toolbarToastItem: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
   },
 });
 

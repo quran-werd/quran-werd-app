@@ -12,7 +12,7 @@ import Animated, {
 import Svg, {Path} from 'react-native-svg';
 import {colors} from '../../../styles/colors';
 import {radius} from '../../../styles/radius';
-import {shadows} from '../../../styles/shadows';
+import {cairoOpticalOffsetY} from '../../../utils/cairoOptical.utils';
 import Typography from '../Typography';
 
 interface ToastProps {
@@ -22,7 +22,10 @@ interface ToastProps {
   subtitle?: string;
 }
 
-// Gold dot with a soft ring that keeps pulsing while the app waits for the
+const TITLE_FONT_SIZE = 13;
+const TITLE_LINE_HEIGHT = 20;
+
+// Brown dot with a soft ring that keeps pulsing while the app waits for the
 // user to tap the end of the range.
 function PendingIcon() {
   const pulse = useSharedValue(0);
@@ -36,8 +39,8 @@ function PendingIcon() {
   }, [pulse]);
 
   const ringStyle = useAnimatedStyle(() => ({
-    opacity: 0.55 * (1 - pulse.value),
-    transform: [{scale: 1 + pulse.value * 1.2}],
+    opacity: 0.25 * (1 - pulse.value),
+    transform: [{scale: 1 + pulse.value * 0.35}],
   }));
 
   return (
@@ -54,8 +57,8 @@ function MergeIcon() {
       <Svg width={12} height={12} viewBox="0 0 16 16" fill="none">
         <Path
           d="M3.5 8.5l3 3 6-7"
-          stroke={colors.mergeSuccessLight}
-          strokeWidth={2}
+          stroke={colors.white}
+          strokeWidth={2.2}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -64,7 +67,8 @@ function MergeIcon() {
   );
 }
 
-// Compact pill notification for range selection — pending end / merged.
+// Compact light pill for range selection (pending end / merged), shown in the
+// bottom toolbar in place of the "show selection" button.
 export default function Toast({visible, variant, title, subtitle}: ToastProps) {
   const isPending = variant === 'pending';
 
@@ -76,14 +80,17 @@ export default function Toast({visible, variant, title, subtitle}: ToastProps) {
     <Animated.View
       entering={FadeInDown.springify().damping(22).stiffness(280)}
       exiting={FadeOutDown.duration(180)}
-      style={[
-        styles.pill,
-        isPending ? styles.pillPending : styles.pillMerge,
-        shadows.notificationToast,
-      ]}>
+      pointerEvents="none"
+      style={[styles.pill, isPending ? styles.pillPending : styles.pillMerge]}>
       {isPending ? <PendingIcon /> : <MergeIcon />}
       <View>
-        <Typography family="cairo" weight="semibold" style={styles.title}>
+        <Typography
+          family="cairo"
+          weight="bold"
+          style={[
+            styles.title,
+            isPending ? styles.titlePending : styles.titleMerge,
+          ]}>
           {title}
         </Typography>
         {subtitle ? (
@@ -98,59 +105,60 @@ export default function Toast({visible, variant, title, subtitle}: ToastProps) {
 
 const styles = StyleSheet.create({
   pill: {
-    alignSelf: 'center',
+    height: 34,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingTop: 3,
-    // Extra room under the text: Cairo glyphs sit low in their line box.
-    paddingBottom: 7,
-    paddingStart: 6,
+    paddingStart: 8,
     paddingEnd: 14,
     borderRadius: radius.full,
     borderWidth: 1,
-    backgroundColor: 'rgba(19,29,48,0.96)',
   },
   pillPending: {
-    borderColor: colors.goldBorderIntense,
+    backgroundColor: colors.rangeBannerPendingBg,
+    borderColor: colors.rangeBannerPendingBorder,
   },
   pillMerge: {
-    borderColor: 'rgba(98,200,122,0.4)',
+    backgroundColor: colors.rangeBannerMergeBg,
+    borderColor: colors.rangeBannerMergeBorder,
   },
   icon: {
     width: 18,
     height: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    // The pill's padding is weighted to the bottom to fit the low Cairo
-    // glyphs, so nudge the icon down to line up with the text's visual centre.
-    marginTop: 4,
   },
   pulseRing: {
     position: 'absolute',
-    width: 12,
-    height: 12,
+    width: 18,
+    height: 18,
     borderRadius: radius.full,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.rangeBannerPendingDot,
   },
   pendingDot: {
     width: 10,
     height: 10,
     borderRadius: radius.full,
-    backgroundColor: colors.primary,
-    borderWidth: 2,
-    borderColor: colors.primaryShimmer,
+    backgroundColor: colors.rangeBannerPendingDot,
   },
   mergeIcon: {
     borderRadius: radius.full,
-    backgroundColor: colors.mergeIconBg,
-    borderWidth: 1,
-    borderColor: 'rgba(98,200,122,0.45)',
+    backgroundColor: colors.rangeBannerMergeIcon,
   },
   title: {
-    fontSize: 13,
-    lineHeight: 20,
-    color: colors.foreground,
+    fontSize: TITLE_FONT_SIZE,
+    lineHeight: TITLE_LINE_HEIGHT,
+    // Cairo letter bodies sit low in their line box; lift them onto the
+    // pill's centre so text and icon line up.
+    transform: [
+      {translateY: cairoOpticalOffsetY(TITLE_FONT_SIZE, TITLE_LINE_HEIGHT)},
+    ],
+  },
+  titlePending: {
+    color: colors.rangeBannerPendingText,
+  },
+  titleMerge: {
+    color: colors.rangeBannerMergeText,
   },
   subtitle: {
     fontSize: 11,
