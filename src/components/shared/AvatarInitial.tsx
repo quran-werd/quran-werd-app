@@ -1,5 +1,5 @@
 import React from 'react';
-import {StyleSheet, Text} from 'react-native';
+import {Platform, StyleSheet, Text} from 'react-native';
 import {colors} from '../../styles/colors';
 import {fontFamilies} from '../../styles/typography';
 import {cairoInitialOffset} from '../../utils/cairoOptical.utils';
@@ -23,7 +23,9 @@ export default function AvatarInitial({letter, fontSize}: AvatarInitialProps) {
         {
           fontSize,
           lineHeight,
-          transform: [{translateX: x}, {translateY: y}],
+          ...(Platform.OS === 'ios'
+            ? {top: y, transform: [{translateX: x}]}
+            : {transform: [{translateX: x}, {translateY: y}]}),
         },
       ]}
       allowFontScaling={false}>

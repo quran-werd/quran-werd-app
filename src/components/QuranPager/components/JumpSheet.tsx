@@ -1,12 +1,5 @@
-import React, {useState, useMemo} from 'react';
-import {
-  View,
-  StyleSheet,
-  Pressable,
-  ScrollView,
-  TextInput,
-  Alert,
-} from 'react-native';
+import React, {useEffect, useState, useMemo} from 'react';
+import {View, StyleSheet, Pressable, ScrollView, TextInput} from 'react-native';
 import Svg, {Path, Circle} from 'react-native-svg';
 import {useTranslation} from 'react-i18next';
 import BottomSheet from '../../shared/BottomSheet';
@@ -60,7 +53,20 @@ export const JumpSheet: React.FC<JumpSheetProps> = ({
   const {t} = useTranslation();
   const store = useMushafLocalStoreData();
   const [pageInput, setPageInput] = useState('');
+  const [pageError, setPageError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Don't show an old error when the sheet is opened again.
+  useEffect(() => {
+    if (!visible) {
+      setPageError(null);
+    }
+  }, [visible]);
+
+  const handlePageInputChange = (text: string) => {
+    setPageInput(text);
+    setPageError(null);
+  };
 
   const chapters = useMemo(
     () => Object.values(store.surahMap).sort((a, b) => a.surah - b.surah),
@@ -70,15 +76,13 @@ export const JumpSheet: React.FC<JumpSheetProps> = ({
   const handlePageJump = () => {
     const pageNum = parseInt(toWesternDigits(pageInput.trim()), 10);
     if (isNaN(pageNum) || pageNum < 1 || pageNum > totalPagesCount) {
-      Alert.alert(
-        t('memorization.selection.jumpInvalid'),
-        t('memorization.selection.jumpInvalidMessage'),
-      );
+      setPageError(t('memorization.selection.jumpInvalidMessage'));
       return;
     }
 
     onJumpToPage(pageNum);
     setPageInput('');
+    setPageError(null);
   };
 
   const hasPageInput = pageInput.trim().length > 0;
@@ -105,13 +109,14 @@ export const JumpSheet: React.FC<JumpSheetProps> = ({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title={t('memorization.selection.jumpTitle')}>
+      title={t('memorization.selection.jumpTitle')}
+      avoidKeyboard>
       <View style={styles.pageInputSection}>
         <View style={styles.pageInputRow}>
           <TextInput
-            style={styles.pageInput}
+            style={[styles.pageInput, pageError ? styles.pageInputError : null]}
             value={pageInput}
-            onChangeText={setPageInput}
+            onChangeText={handlePageInputChange}
             placeholder={t('memorization.selection.jumpPagePlaceholder')}
             placeholderTextColor={colors.mutedForeground}
             keyboardType="number-pad"
@@ -133,6 +138,17 @@ export const JumpSheet: React.FC<JumpSheetProps> = ({
             </Typography>
           </Pressable>
         </View>
+        {pageError ? (
+          <View accessibilityRole="alert" accessibilityLiveRegion="polite">
+            <Typography
+              variant="caption"
+              family="cairo"
+              color="destructive"
+              style={styles.pageErrorText}>
+              {pageError}
+            </Typography>
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.chaptersSection}>
@@ -149,6 +165,7 @@ export const JumpSheet: React.FC<JumpSheetProps> = ({
         <ScrollView
           style={styles.chaptersList}
           contentContainerStyle={styles.chaptersListContent}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           {filteredChapters.map(chapter => {
             const startPage = chapter.startPage;
@@ -211,6 +228,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.secondary,
     textAlign: 'right',
   },
+  pageInputError: {
+    borderColor: colors.destructive,
+  },
+  pageErrorText: {
+    marginTop: 6,
+  },
   goButton: {
     backgroundColor: colors.primary,
     paddingHorizontal: 24,
@@ -229,6 +252,7 @@ const styles = StyleSheet.create({
   chaptersSection: {
     paddingHorizontal: 20,
     maxHeight: 380,
+    flexShrink: 1,
   },
   searchInputContainer: {
     flexDirection: 'row',
